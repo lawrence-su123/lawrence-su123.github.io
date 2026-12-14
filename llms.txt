@@ -1,0 +1,27 @@
+# Lawrence Su
+
+> Product Manager at Waymo working on on-device AI, ML optimization, and AI compute. Previously Google, Nuro, NVIDIA, Microsoft, and co-founded Hardware FYI. Based in the San Francisco Bay Area.
+
+## Overview
+Lawrence Su is a Product Manager at Waymo focusing on running real-time ML workloads instantaneously on the car, large-scale training and inference in the cloud, model efficiency, and model architecture.
+
+## Experience
+- **Waymo (Current):** Product Manager scaling real-time ML workloads on the car alongside large-scale training and inference in the cloud, driving model optimization and model architecture across an autonomous fleet.
+- **Google:** Built an on-device AI organization from the ground up and shipped Google's smallest on-device LLMs to millions of personal devices, earning two patents.
+- **Nuro:** Launched the P2 autonomous delivery platform, driving autonomy execution and lowering AI hardware and compute costs at scale.
+- **NVIDIA:** Worked on product and go-to-market strategy for NVIDIA Tegra and Jetson edge AI platforms.
+- **Microsoft, ASML, and HPE:** Earlier roles across Azure AI, EUV computer vision, and hardware engineering.
+- **Community & Investing:** Previously co-founded [Hardware FYI](https://www.hardwarefyi.com) (20,000+ hardware engineers) and partnered with deep-tech investors through Humba Ventures and Fusion Fund.
+
+## Advising
+Independent advising for startups and deep-tech investors across on-device and edge AI, ML optimization (distillation, quantization, runtime tuning), AI compute and inference unit economics, and production evaluations / technical diligence.
+
+## Education
+- M.S. in Electrical & Computer Engineering and Engineering Management, UCLA
+- B.S. in Electrical Engineering (Cum Laude), UC Santa Barbara
+
+## Links
+- Website: https://www.lawrencesu.com/
+- LinkedIn: https://www.linkedin.com/in/lawrencesu0/
+- Hardware FYI: https://www.hardwarefyi.com/
+- Email: lawrence.su123@gmail.com
