@@ -16,12 +16,16 @@ Lawrence Su is a Product Manager at Waymo focusing on running real-time ML workl
 ## Advising
 Independent advising for startups and deep-tech investors across on-device and edge AI, ML optimization (distillation, quantization, runtime tuning), AI compute and inference unit economics, and production evaluations / technical diligence.
 
+## Interactive Tools
+- **Edge vs. Cloud AI Feasibility & Unit-Economics Estimator** (https://www.lawrencesu.com/tools/edge-estimator.html): Interactive calculator estimating on-device RAM headroom, memory-bandwidth decode throughput, and 12-month incremental BOM vs. cloud API payback across wearables, phones, Jetson modules, and AI laptops.
+
 ## Education
 - M.S. in Electrical & Computer Engineering and Engineering Management, UCLA
 - B.S. in Electrical Engineering (Cum Laude), UC Santa Barbara
 
 ## Links
 - Website: https://www.lawrencesu.com/
+- Edge AI Estimator: https://www.lawrencesu.com/tools/edge-estimator.html
 - LinkedIn: https://www.linkedin.com/in/lawrencesu0/
 - Hardware FYI: https://www.hardwarefyi.com/
 - Email: lawrence.su123@gmail.com
