@@ -211,17 +211,17 @@
     const HARDWARE = [
       { id: 'wearable', name: 'Smart Glasses / Wearable NPU (4 GB)', totalRamGB: 4, usableRamGB: 2.2, bandwidthGBs: 25, bwEff: 0.55, tdpW: 2, defaultBomUSD: 18, note: 'Strict 1–2W sustained thermal ceiling; favor <=2B INT4 or wake-word + cloud escalation.' },
       { id: 'phone', name: 'Flagship Smartphone NPU (12 GB, BYOD)', totalRamGB: 12, usableRamGB: 5.5, bandwidthGBs: 68, bwEff: 0.62, tdpW: 5, defaultBomUSD: 0, note: 'OS memory jetsam caps ML apps below physical RAM; $0 incremental BOM on user-owned phones.' },
-      { id: 'orin-nano', name: 'NVIDIA Jetson Orin Nano Super (8 GB)', totalRamGB: 8, usableRamGB: 6.2, bandwidthGBs: 102, bwEff: 0.65, tdpW: 25, defaultBomUSD: 249, note: 'Strong price/perf for compact AMRs, kiosks, and smart cameras up to ~7B INT4.' },
-      { id: 'orin-nx', name: 'NVIDIA Jetson Orin NX (16 GB)', totalRamGB: 16, usableRamGB: 13.0, bandwidthGBs: 102, bwEff: 0.68, tdpW: 25, defaultBomUSD: 499, note: 'Workhorse robotics module; fits 8B–14B INT4 alongside perception workloads.' },
-      { id: 'agx-orin', name: 'NVIDIA Jetson AGX Orin (64 GB)', totalRamGB: 64, usableRamGB: 54.0, bandwidthGBs: 204, bwEff: 0.70, tdpW: 45, defaultBomUSD: 999, note: 'High-compute edge / humanoid & AV module; supports 32B–70B INT4 or multi-model pipelines.' },
+      { id: 'orin-nano', name: 'NVIDIA Jetson Orin Nano Super (8 GB)', totalRamGB: 8, usableRamGB: 6.2, bandwidthGBs: 102, bwEff: 0.65, tdpW: 25, defaultBomUSD: 399, note: 'Repriced from $249 to $399 in July 2026; strong price/perf for compact AMRs and smart cameras up to ~7B INT4.' },
+      { id: 'orin-nx', name: 'NVIDIA Jetson Orin NX (16 GB)', totalRamGB: 16, usableRamGB: 13.0, bandwidthGBs: 102, bwEff: 0.68, tdpW: 25, defaultBomUSD: 599, note: 'Workhorse robotics module; fits 8B–14B INT4 alongside perception workloads.' },
+      { id: 'agx-orin', name: 'NVIDIA Jetson AGX Orin (64 GB)', totalRamGB: 64, usableRamGB: 54.0, bandwidthGBs: 204, bwEff: 0.70, tdpW: 45, defaultBomUSD: 2999, note: '1KU+ list repriced from $1,599 to $2,999 in July 2026; supports 32B–70B INT4 or multi-model pipelines.' },
       { id: 'laptop', name: 'AI Laptop Unified Memory (32 GB, BYOD)', totalRamGB: 32, usableRamGB: 22.0, bandwidthGBs: 200, bwEff: 0.72, tdpW: 28, defaultBomUSD: 0, note: 'Fast local coding/agent throughput on user-owned silicon with zero cloud API spend.' }
     ];
 
     const PRESETS = [
       { label: 'Smart Glasses · 1.5B VLM', hwId: 'wearable', paramsIdx: 2, moe: false, quant: 'INT4', ctx: 2, queries: 60, fleetIdx: 5, bom: 18, cloud: 0.90 },
       { label: 'Flagship Phone · 3B LLM', hwId: 'phone', paramsIdx: 3, moe: false, quant: 'INT4', ctx: 8, queries: 35, fleetIdx: 6, bom: 0, cloud: 0.60 },
-      { label: 'Robotics · Jetson Orin NX', hwId: 'orin-nx', paramsIdx: 5, moe: false, quant: 'INT4', ctx: 8, queries: 180, fleetIdx: 3, bom: 499, cloud: 1.20 },
-      { label: 'Autonomous Fleet · 32B MoE', hwId: 'agx-orin', paramsIdx: 8, moe: true, quant: 'INT4', ctx: 8, queries: 300, fleetIdx: 2, bom: 999, cloud: 2.00 }
+      { label: 'Robotics · Jetson Orin NX', hwId: 'orin-nx', paramsIdx: 5, moe: false, quant: 'INT4', ctx: 8, queries: 180, fleetIdx: 3, bom: 599, cloud: 1.20 },
+      { label: 'Autonomous Fleet · 32B MoE', hwId: 'agx-orin', paramsIdx: 8, moe: true, quant: 'INT4', ctx: 8, queries: 300, fleetIdx: 2, bom: 2999, cloud: 2.00 }
     ];
 
     const PARAMS = [0.5, 1.0, 1.5, 3.0, 4.0, 8.0, 14.0, 24.0, 32.0, 48.0, 70.0];
