@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Writing — Lawrence Su | On-Device AI &amp; Compute</title>
-  <meta name="description" content="Field notes by Lawrence Su on edge compute economics, on-device AI architecture, ML optimization, and physical AI systems." />
+  <meta name="description" content="Field notes by Lawrence Su on edge compute economics, sparse on-device AI architecture, and the NPU software stack." />
   <meta name="author" content="Lawrence Su" />
   <link rel="canonical" href="https://www.lawrencesu.com/writing/" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%235FA8E6'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23FFFFFF' font-family='sans-serif' font-size='26' font-weight='500'%3ELS%3C/text%3E%3C/svg%3E" />
@@ -25,7 +25,6 @@
       --font-sans: 'Google Sans', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     }
-
     [data-theme="dark"] {
       --bg: #080B10;
       --surface: #131A24;
@@ -39,456 +38,219 @@
       --accent-ink: #8FD0FF;
       --accent-soft: rgba(143, 208, 255, 0.14);
     }
-
     *, *::before, *::after { box-sizing: border-box; }
     html { font-size: 16px; scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: var(--font-sans);
-      line-height: 1.75;
-      transition: background-color 200ms ease, color 200ms ease;
-    }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-sans); line-height: 1.75; transition: background-color 200ms ease, color 200ms ease; }
     a { color: var(--accent-ink); text-decoration: none; border-bottom: 1px solid var(--border-strong); transition: border-color 160ms ease; }
     a:hover { border-bottom-color: var(--accent); }
     button { font-family: inherit; cursor: pointer; }
-
-    .site-header {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: color-mix(in srgb, var(--surface) 86%, transparent);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--border);
-    }
-    .nav-inner {
-      max-width: 920px;
-      margin: 0 auto;
-      padding: 0 28px;
-      height: 58px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-    .brand {
-      font-family: var(--font-display);
-      font-size: 1.04rem;
-      font-weight: 500;
-      color: var(--ink);
-      border: none;
-    }
-    .nav-right {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      font-size: 0.85rem;
-    }
-    .nav-right a {
-      color: var(--ink-muted);
-      border: none;
-    }
+    .site-header { position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--surface) 86%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--border); }
+    .nav-inner { max-width: 980px; margin: 0 auto; padding: 0 28px; height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { font-family: var(--font-display); font-size: 1.04rem; font-weight: 500; color: var(--ink); border: none; }
+    .nav-right { display: flex; align-items: center; gap: 18px; font-size: 0.85rem; }
+    .nav-right a { color: var(--ink-muted); border: none; }
     .nav-right a:hover, .nav-right a.active { color: var(--ink); }
-    .theme-toggle {
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--ink-muted);
-      width: 30px;
-      height: 30px;
-      border-radius: 6px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
+    .theme-toggle { border: 1px solid var(--border); background: transparent; color: var(--ink-muted); width: 30px; height: 30px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; }
     .theme-toggle:hover { color: var(--ink); border-color: var(--border-strong); }
-
-    .wrap {
-      max-width: 920px;
-      margin: 0 auto;
-      padding: 36px 28px 72px;
-    }
-
-    .page-head {
-      margin-bottom: 24px;
-    }
-    .eyebrow {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--accent-ink);
-      margin-bottom: 8px;
-    }
-    .page-title {
-      font-family: var(--font-display);
-      font-size: clamp(1.9rem, 3.6vw, 2.5rem);
-      font-weight: 400;
-      letter-spacing: -0.025em;
-      margin: 0 0 8px;
-      line-height: 1.15;
-    }
-    .page-sub {
-      color: var(--ink-secondary);
-      margin: 0;
-      max-width: 660px;
-      font-size: 0.96rem;
-    }
-
-    /* Subtabs Bar */
-    .subtabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin: 26px 0 24px;
-    }
-    .subtab {
-      text-align: left;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px 16px;
-      transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
-    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 36px 28px 72px; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); margin-bottom: 8px; }
+    .page-title { font-family: var(--font-display); font-size: clamp(1.9rem, 3.6vw, 2.5rem); font-weight: 400; letter-spacing: -0.025em; margin: 0 0 8px; line-height: 1.15; }
+    .page-sub { color: var(--ink-secondary); margin: 0; max-width: 700px; font-size: 0.96rem; }
+    .subtabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 26px 0 24px; }
+    .subtab { text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 15px; transition: border-color 180ms ease, background-color 180ms ease; }
     .subtab:hover { border-color: var(--border-strong); }
-    .subtab.active {
-      border-color: var(--accent);
-      background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface));
-    }
-    .subtab-meta {
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--ink-muted);
-      margin-bottom: 5px;
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-    }
+    .subtab.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface)); }
+    .subtab-meta { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-muted); margin-bottom: 5px; display: flex; justify-content: space-between; gap: 6px; }
     .subtab.active .subtab-meta { color: var(--accent-ink); }
-    .subtab-title {
-      font-family: var(--font-display);
-      font-size: 1.02rem;
-      font-weight: 500;
-      color: var(--ink);
-      margin: 0 0 4px;
-      line-height: 1.3;
-    }
-    .subtab-desc {
-      font-size: 0.8rem;
-      color: var(--ink-secondary);
-      margin: 0;
-      line-height: 1.45;
-    }
-
-    /* Article Card */
-    .article {
-      display: none;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 36px 40px 42px;
-      box-shadow: 0 10px 34px rgba(24, 62, 108, 0.05);
-    }
+    .subtab-title { font-family: var(--font-display); font-size: 0.98rem; font-weight: 500; color: var(--ink); margin: 0 0 4px; line-height: 1.3; }
+    .subtab-desc { font-size: 0.78rem; color: var(--ink-secondary); margin: 0; line-height: 1.45; }
+    .article { display: none; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 36px 40px 42px; box-shadow: 0 10px 34px rgba(24, 62, 108, 0.05); }
     [data-theme="dark"] .article { box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35); }
     .article.active { display: block; }
-
-    .article-meta {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      color: var(--ink-muted);
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      margin-bottom: 10px;
-    }
-    .article h1 {
-      font-family: var(--font-display);
-      font-size: clamp(1.65rem, 3vw, 2.15rem);
-      font-weight: 500;
-      letter-spacing: -0.025em;
-      line-height: 1.18;
-      margin: 0 0 12px;
-    }
-    .deck {
-      font-size: 1.04rem;
-      line-height: 1.62;
-      color: var(--ink-secondary);
-      font-style: italic;
-      margin: 0 0 26px;
-      padding-bottom: 22px;
-      border-bottom: 1px solid var(--border);
-    }
-    .article h2 {
-      font-family: var(--font-display);
-      font-size: 1.24rem;
-      font-weight: 500;
-      letter-spacing: -0.015em;
-      margin: 30px 0 10px;
-      color: var(--ink);
-    }
-    .article p {
-      margin: 0 0 16px;
-      color: var(--ink-secondary);
-      font-size: 0.98rem;
-    }
-    .article p strong { color: var(--ink); font-weight: 500; }
-    .article ul {
-      margin: 12px 0 18px;
-      padding-left: 20px;
-      color: var(--ink-secondary);
-    }
-    .article li { margin-bottom: 9px; font-size: 0.96rem; }
-    .article li strong { color: var(--ink); font-weight: 500; }
-    .article code {
-      font-family: var(--font-mono);
-      font-size: 0.85em;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      padding: 1px 5px;
-      border-radius: 5px;
-      color: var(--ink);
-    }
-    .pullquote {
-      margin: 22px 0;
-      padding: 14px 18px;
-      border-left: 3px solid var(--accent);
-      background: var(--surface-soft);
-      border-radius: 0 10px 10px 0;
-      font-family: var(--font-display);
-      font-size: 1.12rem;
-      font-weight: 500;
-      color: var(--ink);
-    }
-    .table-wrap {
-      overflow-x: auto;
-      margin: 20px 0 10px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.84rem;
-      text-align: left;
-    }
-    th, td {
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: top;
-    }
+    .article-meta { font-family: var(--font-mono); font-size: 0.72rem; color: var(--ink-muted); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 10px; }
+    .article h1 { font-family: var(--font-display); font-size: clamp(1.65rem, 3vw, 2.15rem); font-weight: 500; letter-spacing: -0.025em; line-height: 1.18; margin: 0 0 12px; }
+    .deck { font-size: 1.03rem; line-height: 1.62; color: var(--ink-secondary); font-style: italic; margin: 0 0 26px; padding-bottom: 22px; border-bottom: 1px solid var(--border); }
+    .article h2 { font-family: var(--font-display); font-size: 1.24rem; font-weight: 500; letter-spacing: -0.015em; margin: 30px 0 10px; color: var(--ink); }
+    .article p { margin: 0 0 16px; color: var(--ink-secondary); font-size: 0.97rem; }
+    .article p strong, .article li strong { color: var(--ink); font-weight: 500; }
+    .article ul { margin: 12px 0 18px; padding-left: 20px; color: var(--ink-secondary); }
+    .article li { margin-bottom: 9px; font-size: 0.95rem; }
+    .article code { font-family: var(--font-mono); font-size: 0.85em; background: var(--surface-soft); border: 1px solid var(--border); padding: 1px 5px; border-radius: 5px; color: var(--ink); }
+    .pullquote { margin: 22px 0; padding: 14px 18px; border-left: 3px solid var(--accent); background: var(--surface-soft); border-radius: 0 10px 10px 0; font-family: var(--font-display); font-size: 1.11rem; font-weight: 500; color: var(--ink); }
+    .table-wrap { overflow-x: auto; margin: 20px 0 10px; border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: left; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
     tr:last-child td { border-bottom: none; }
-    th {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--ink-muted);
-      background: var(--surface-soft);
-      white-space: nowrap;
-    }
+    th { font-family: var(--font-mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); background: var(--surface-soft); white-space: nowrap; }
     td { color: var(--ink-secondary); }
     td:first-child { color: var(--ink); font-weight: 500; }
     .num { font-family: var(--font-mono); white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .sources-note {
-      font-size: 0.8rem;
-      color: var(--ink-muted);
-      margin: 8px 0 20px;
-      line-height: 1.55;
-    }
-    .article-foot {
-      margin-top: 28px;
-      padding-top: 18px;
-      border-top: 1px solid var(--border);
-      font-size: 0.82rem;
-      color: var(--ink-muted);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 12px;
-      align-items: center;
-    }
-
-    @media (max-width: 720px) {
-      .wrap { padding: 24px 16px 56px; }
-      .nav-inner { padding: 0 16px; }
-      .subtabs { grid-template-columns: 1fr; }
-      .article { padding: 22px 18px 28px; }
-    }
+    .sources-note { font-size: 0.79rem; color: var(--ink-muted); margin: 8px 0 20px; line-height: 1.55; }
+    .article-foot { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 0.81rem; color: var(--ink-muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; }
+    @media (max-width: 820px) { .subtabs { grid-template-columns: 1fr; } }
+    @media (max-width: 720px) { .wrap { padding: 22px 16px 52px; } .nav-inner { padding: 0 16px; } .article { padding: 22px 18px 28px; } }
   </style>
 </head>
 <body>
   <header class="site-header">
     <div class="nav-inner">
       <a href="../index.html" class="brand">Lawrence Su</a>
-      <div class="nav-right">
-        <a href="../index.html">← Home</a>
-        <a href="../tools/edge-estimator.html">Estimator</a>
-        <a href="#edge-compute-repricing" class="active">Writing</a>
-        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle color theme">☾</button>
-      </div>
+      <div class="nav-right"><a href="../index.html">← Home</a><a href="../tools/edge-estimator.html">Estimator</a><a href="https://github.com/lawrence-su123/edge-ai-sizer" target="_blank" rel="noopener noreferrer">CLI ↗</a><a href="#edge-compute-repricing" class="active">Writing</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle color theme">☾</button></div>
     </div>
   </header>
-
   <main class="wrap">
-    <div class="page-head">
-      <div class="eyebrow">Field Notes · On-Device AI &amp; Compute</div>
-      <h1 class="page-title">Writing</h1>
-      <p class="page-sub">Occasional technical memos on edge compute economics, model efficiency, and physical AI systems. All figures are from dated public sources; views my own.</p>
-    </div>
-
-    <div class="subtabs" role="tablist" aria-label="Field notes essays">
+    <div class="eyebrow">Field Notes · Edge AI Compute &amp; Systems Trilogy</div>
+    <h1 class="page-title">Writing</h1>
+    <p class="page-sub">Three connected memos across silicon supply, sparse model architecture, and the NPU software stack. Dated public sources only; views my own.</p>
+    <div class="subtabs" role="tablist" aria-label="Edge AI memos">
       <button type="button" class="subtab active" role="tab" aria-selected="true" data-tab="edge-compute-repricing">
-        <div class="subtab-meta"><span>01 · Edge BOM &amp; Supply</span><span>Dec 2026 · Draft v3</span></div>
+        <div class="subtab-meta"><span>01 · Silicon &amp; BOM</span><span>v4</span></div>
         <div class="subtab-title">The quiet repricing of edge compute</div>
-        <p class="subtab-desc">NVIDIA doubled select Jetson list prices without an announcement—and soldered DRAM scarcity is turning ML optimization into COGS engineering.</p>
+        <p class="subtab-desc">The soldered-memory tax, Jetson's 50–100% hikes, and why software lock-in kills price elasticity.</p>
       </button>
-
       <button type="button" class="subtab" role="tab" aria-selected="false" data-tab="active-parameters-are-not-free">
-        <div class="subtab-meta"><span>02 · Sparse On-Device AI</span><span>Dec 2026 · Draft v1</span></div>
+        <div class="subtab-meta"><span>02 · Sparse Models</span><span>v2</span></div>
         <div class="subtab-title">Active parameters are not free</div>
-        <p class="subtab-desc">Late-2026 local models activate 2B–4B params per token while storing 5B–56B on disk—handing the systems bill to flash I/O, mixed precision, and KV caches.</p>
+        <p class="subtab-desc">The Three-Budget Rule for 5B–56B sparse local models across flash I/O, mixed precision, and KV caches.</p>
+      </button>
+      <button type="button" class="subtab" role="tab" aria-selected="false" data-tab="the-npu-software-gap">
+        <div class="subtab-meta"><span>03 · Runtimes</span><span>v1</span></div>
+        <div class="subtab-title">The NPU software gap</div>
+        <p class="subtab-desc">12.7× gaps on identical NPUs, the prefill-decode Phase Split, and where compiler value actually accrues.</p>
       </button>
     </div>
-
-    <!-- TAB 1: Essay 1 (Draft v3) -->
     <article class="article active" id="edge-compute-repricing" role="tabpanel">
-      <div class="article-meta">Field Note 01 · Updated December 19, 2026 · Draft v3</div>
+      <div class="article-meta">Field Note 01 · Silicon &amp; Supply · Updated Dec 20, 2026 · Draft v4</div>
       <h1>The quiet repricing of edge compute</h1>
-      <p class="deck">In July, NVIDIA raised list prices across its entire Jetson edge AI lineup—doubling some modules—without an announcement. Five months later, the new prices are still holding, and they expose a structural shift in physical AI economics.</p>
-
-      <p>I work on AI compute and ML optimization for physical AI products, so NVIDIA's July Jetson repricing caught my attention immediately. New numbers appeared in NVIDIA's developer FAQ with no blog post and no press release. Readers caught the update, and <a href="https://www.cnx-software.com/2026/07/22/nvidia-increases-the-price-of-jetson-modules-and-devkits-by-up-to-101/" target="_blank" rel="noopener noreferrer">CNX Software</a> documented the before-and-after on July 22. Retailers burned through pre-hike inventory within days, <a href="https://physicalailab.io/en/jetson-agx-thor-price-vs-orin/" target="_blank" rel="noopener noreferrer">price trackers</a> settled at the new levels, and as of December 19, <a href="https://developer.nvidia.com/embedded/faq" target="_blank" rel="noopener noreferrer">NVIDIA's own FAQ</a> still lists the exact same higher prices.</p>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Jetson product</th><th>Pre-July list</th><th>Current list (Dec 2026)</th><th>Change</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Jetson AGX Thor Developer Kit</td><td class="num">$3,499</td><td class="num">$5,499</td><td class="num">+57%</td></tr>
-            <tr><td>Jetson T5000 module (1KU+)</td><td class="num">$2,999</td><td class="num">$4,999</td><td class="num">+67%</td></tr>
-            <tr><td>Jetson T4000 module (1KU+)</td><td class="num">$1,999</td><td class="num">$2,999</td><td class="num">+50%</td></tr>
-            <tr><td>Jetson AGX Orin 64GB module (1KU+)</td><td class="num">$1,599</td><td class="num">$2,999</td><td class="num">+88%</td></tr>
-            <tr><td>Jetson AGX Orin 32GB module (1KU+)</td><td class="num">$899</td><td class="num">$1,799</td><td class="num">+100%</td></tr>
-            <tr><td>Jetson Orin Nano Super Dev Kit</td><td class="num">$249</td><td class="num">$399</td><td class="num">+60%</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <p>The surprise is not that the flagship got pricier. Orin—the previous generation—went up as much or more in percentage terms than Thor, the new one. Falling back to older silicon does not dodge the hike. These are suggested list prices, not negotiated enterprise invoices, and high-volume buyers cut private deals. Even so, the baseline for the entire ecosystem just moved up sharply.</p>
-
-      <h2>The memory tax on soldered compute</h2>
-      <p>NVIDIA has not publicly explained the increase, so any diagnosis relies on reporting and hardware architecture. Both point in the same direction: memory. CNX cited rising memory component costs and noted that NVIDIA had already phased out several older LPDDR4-based Jetson modules earlier in 2026 on similar grounds. Look at how Jetson modules are built and the mechanism is obvious. Memory is soldered directly onto the module—a <a href="https://developer.nvidia.com/blog/introducing-nvidia-jetson-thor-the-ultimate-platform-for-physical-ai/" target="_blank" rel="noopener noreferrer">Jetson Thor</a> carries 128 GB of LPDDR5X—so you cannot buy the compute without buying the DRAM bundled with it. When memory prices jump, the module reprices with them.</p>
-
-      <p>NVIDIA is not an outlier here. On November 2, <a href="https://www.raspberrypi.com/news/price-rises-for-some-16gb-raspberry-pi-products/" target="_blank" rel="noopener noreferrer">Raspberry Pi</a> raised its 16GB Pi 5 by $80 to $385—its latest memory-driven hike of 2026—and explicitly advised business customers to optimize memory usage or drop to lower-density boards. Embedded hardware teams across the board are seeing the same pressure: <a href="https://www.fiercesensors.com/sensors/memory-crunch-monster-real-edge-devs" target="_blank" rel="noopener noreferrer">Fierce Sensors</a> reported vendors giving advance notice of roughly 10 percent increases on memory-bearing parts, with at least one large networking OEM expecting hikes into Q1 2027.</p>
-
-      <p>Behind those notices sits a structural reallocation of wafer capacity. As <a href="https://www.csis.org/analysis/beyond-memory-cycle-ai-hbm-and-new-semiconductor-shortage" target="_blank" rel="noopener noreferrer">CSIS</a> documented, Samsung, SK Hynix, and Micron have shifted manufacturing toward high-bandwidth memory (HBM) for AI datacenters, starving the conventional DRAM that edge modules depend on. <a href="https://www.trendforce.com/news/2026/10/20/news-dram-prices-seen-rising-20-qoq-in-4q26-despite-slower-gains-ai-demand-tight-supply-support-outlook/" target="_blank" rel="noopener noreferrer">TrendForce</a> projected roughly 20 percent quarter-over-quarter DRAM price increases for Q4 2026. In a <a href="https://www.trendforce.com/presscenter/news/20261125-13321.html" target="_blank" rel="noopener noreferrer">November 25 update</a>, TrendForce noted that while Chinese cloud order cuts should push NAND Flash prices down in 2027, North American hyperscalers quickly absorbed the freed server DRAM; conventional DRAM supply is still expected to stay tight throughout 2027, with quarterly price gains moderating and potentially leveling off only in the second half of the year. CSIS points out that the gap left by the big three also opens room for alternative suppliers—particularly Chinese DRAM makers—to add conventional supply over time, though new capacity does not relieve a 2026–2027 BOM overnight.</p>
-
-      <h2>Why China's humanoid boom is the real stress test</h2>
-      <p>If you want to see what single-source edge compute dependency looks like under maximum pressure, watch Chinese robotics. According to analyst estimates from <a href="https://smartanalyticsglobal.com/global-humanoid-robot-shipments-q3-2026-agibot-ubtech-unitree/" target="_blank" rel="noopener noreferrer">Smart Analytics Global</a> (following earlier H1 data reported by <a href="https://www.bloomberg.com/news/articles/2026-08-10/china-humanoid-makers-hold-97-of-global-shipments-report-says" target="_blank" rel="noopener noreferrer">Bloomberg</a>), global humanoid robot shipments surged 347 percent year over year to 16,500 units in Q3 2026—nearly matching all of the first half—and Chinese firms accounted for roughly 97 percent of them. Humanoids are the exact workload Jetson Thor was built for, and Chinese OEMs were among its earliest adopters.</p>
-
-      <p>They now face two simultaneous pushes to diversify off NVIDIA: July's list-price jump and a fresh policy overhang. Following China's November 30 export-licensing rules on high-performance legged robots and core joints (taking effect December 29), mid-December reporting from the <a href="https://www.thestar.com.my/aseanplus/aseanplus-news/2026/12/14/the-us-has-a-kill-switch-for-chinese-robots-is-it-a-self-destruct-button" target="_blank" rel="noopener noreferrer">South China Morning Post (via The Star)</a> and the <a href="https://investinglive.com/stocks/wsj-chinese-military-demand-puts-nvidia-s-robot-chips-at-centre-of-us-export-debate/" target="_blank" rel="noopener noreferrer">Wall Street Journal (via InvestingLive)</a> indicated that US officials have discussed whether to extend export restrictions to Jetson modules, which currently fall below datacenter thresholds. No policy change has been announced, but the risk is now on the table.</p>
-
-      <p>Even with both price and geopolitical pressure pointing toward the exit, the shift away from Jetson is cautious. AgiBot's senior vice president Wang Chuang told <a href="https://www.yicaiglobal.com/news/chinese-robotics-startup-agibot-aims-to-use-domestic-chips-senior-vp-says" target="_blank" rel="noopener noreferrer">Yicai Global</a> in July that the company already ships domestic joint-control microcontrollers and communication chips, while remaining in early talks with domestic AI chipmakers for the main compute brain. <a href="https://www.digitimes.com/news/a20260421PD231/robot-risc-v-nvidia-beijing-cpu.html" target="_blank" rel="noopener noreferrer">Digitimes</a> reported earlier this year that Chinese makers are evaluating RISC-V alternatives; UBTech has partnered with Huawei on Ascend chips, and Unitree offers select non-Jetson models. Yet a Zhejiang robotics CTO summed up the bottleneck cleanly to SCMP: domestic parts like Rockchip's RK3588 handle low- and mid-tier machines, while moving high-end robots off Jetson requires rebuilding software, revalidating AI models, and adapting simulation and training toolchains.</p>
-
-      <p>That is the lesson for every robotics and edge-AI team, regardless of geography. A hardware price hike is painful; software lock-in is what leaves you unable to respond to it.</p>
-
-      <h2>What changes for builders and investors</h2>
-      <p>In a memory-constrained market, ML optimization stops being purely a latency or accuracy exercise and becomes direct BOM engineering. Look back at the table: before July, stepping from a 32GB to a 64GB Jetson AGX Orin module cost $700 at list. Today, that same extra 32GB costs $1,200 per unit. Quantization, distillation, activation pruning, and tighter KV-cache budgets are no longer just about hitting 30 Hz—they are what let a product ship on a lower memory tier.</p>
-
+      <p class="deck">Five months after NVIDIA silently raised Jetson list prices by up to 100 percent, the new floor is still holding—exposing where pricing power actually sits in physical AI.</p>
+      <p>In July, NVIDIA doubled the list price of its mid-tier Jetson AGX Orin 32GB module from $899 to $1,799 and raised the rest of its edge AI catalog 50 to 88 percent—with no blog post and no press release. Developers caught the edit in NVIDIA&#x27;s FAQ, <a href="https://www.cnx-software.com/2026/07/22/nvidia-increases-the-price-of-jetson-modules-and-devkits-by-up-to-101/" target="_blank" rel="noopener noreferrer">CNX Software</a> documented the before-and-after on July 22, and retail channels cleared pre-hike inventory within days. <a href="https://physicalailab.io/en/jetson-agx-thor-price-vs-orin/" target="_blank" rel="noopener noreferrer">Price trackers</a> settled at the new floor immediately. Five months later, as of December 19, <a href="https://developer.nvidia.com/embedded/faq" target="_blank" rel="noopener noreferrer">NVIDIA&#x27;s own FAQ</a> lists the exact same higher prices.</p>
+      <p>The real anomaly is not flagship pricing. Previous-generation Orin modules rose as much or more in percentage terms than the new Thor lineup, closing off the fallback to older silicon—yet the market absorbed the hike. Two structural forces explain why it stuck: a <strong>soldered-memory tax</strong> as datacenter HBM crowds out conventional DRAM, and <strong>software lock-in</strong> across CUDA, TensorRT, and Isaac that kills price elasticity even when module prices double.</p>
+      <div class="table-wrap"><table><thead><tr><th>Jetson product</th><th>Pre-July list</th><th>Current list (Dec 2026)</th><th>Change</th></tr></thead><tbody><tr><td>Jetson AGX Thor Developer Kit</td><td class="num">$3,499</td><td class="num">$5,499</td><td class="num">+57%</td></tr><tr><td>Jetson T5000 module (1KU+)</td><td class="num">$2,999</td><td class="num">$4,999</td><td class="num">+67%</td></tr><tr><td>Jetson T4000 module (1KU+)</td><td class="num">$1,999</td><td class="num">$2,999</td><td class="num">+50%</td></tr><tr><td>Jetson AGX Orin 64GB module (1KU+)</td><td class="num">$1,599</td><td class="num">$2,999</td><td class="num">+88%</td></tr><tr><td>Jetson AGX Orin 32GB module (1KU+)</td><td class="num">$899</td><td class="num">$1,799</td><td class="num">+100%</td></tr><tr><td>Jetson Orin Nano Super Dev Kit</td><td class="num">$249</td><td class="num">$399</td><td class="num">+60%</td></tr></tbody></table></div>
+      <p>Suggested list prices are not enterprise contract rates, and volume buyers still negotiate privately. Still, the reference floor for the entire ecosystem just stepped up sharply.</p>
+      <h2>The soldered-memory tax</h2>
+      <p>NVIDIA has not explained the hike publicly, so diagnosis rests on reporting and hardware architecture. Both point to memory. CNX cited rising DRAM component costs and noted that NVIDIA had already phased out older LPDDR4-based Jetson modules earlier in 2026 on similar grounds. On edge AI modules, memory is soldered directly to the board—a <a href="https://developer.nvidia.com/blog/introducing-nvidia-jetson-thor-the-ultimate-platform-for-physical-ai/" target="_blank" rel="noopener noreferrer">Jetson Thor</a> packs 128 GB of LPDDR5X—so buyers cannot separate compute from DRAM. When memory tightens, a soldered module trades like a memory derivative.</p>
+      <p>NVIDIA is not an outlier. On November 2, <a href="https://www.raspberrypi.com/news/price-rises-for-some-16gb-raspberry-pi-products/" target="_blank" rel="noopener noreferrer">Raspberry Pi</a> raised its 16GB Pi 5 by $80 to $385—its latest memory-driven hike of 2026—and told business customers to optimize memory usage or step down to lower-density boards. Embedded teams see the same pressure everywhere: <a href="https://www.fiercesensors.com/sensors/memory-crunch-monster-real-edge-devs" target="_blank" rel="noopener noreferrer">Fierce Sensors</a> reported vendors warning of roughly 10 percent increases on memory-bearing parts, with at least one large networking OEM expecting hikes into Q1 2027.</p>
+      <p>Behind those notices sits a structural shift in wafer allocation. As <a href="https://www.csis.org/analysis/beyond-memory-cycle-ai-hbm-and-new-semiconductor-shortage" target="_blank" rel="noopener noreferrer">CSIS</a> documented, Samsung, SK Hynix, and Micron have redirected lines toward high-bandwidth memory (HBM) for AI datacenters, starving conventional DRAM. On October 20, <a href="https://www.trendforce.com/news/2026/10/20/news-dram-prices-seen-rising-20-qoq-in-4q26-despite-slower-gains-ai-demand-tight-supply-support-outlook/" target="_blank" rel="noopener noreferrer">TrendForce</a> projected roughly 20 percent quarter-over-quarter DRAM increases for Q4 2026. In a <a href="https://www.trendforce.com/presscenter/news/20261125-13321.html" target="_blank" rel="noopener noreferrer">November 25 update</a>, TrendForce noted that while Chinese cloud order cuts should push NAND Flash prices down in 2027, North American hyperscalers quickly absorbed freed server DRAM. Conventional DRAM is expected to stay tight through 2027, with quarterly gains moderating and potentially leveling off only in the second half of the year.</p>
+      <h2>Software lock-in is the real price-elasticity killer</h2>
+      <p>Chinese robotics is the cleanest stress test of single-source edge dependency. Estimates from <a href="https://smartanalyticsglobal.com/global-humanoid-robot-shipments-q3-2026-agibot-ubtech-unitree/" target="_blank" rel="noopener noreferrer">Smart Analytics Global</a> (following H1 data reported by <a href="https://www.bloomberg.com/news/articles/2026-08-10/china-humanoid-makers-hold-97-of-global-shipments-report-says" target="_blank" rel="noopener noreferrer">Bloomberg</a>) show global humanoid shipments surging 347 percent year over year to 16,500 units in Q3 2026—nearly matching all of H1—with Chinese firms representing roughly 97 percent of volume. Humanoids are Thor&#x27;s exact target workload, and Chinese OEMs adopted Jetson early.</p>
+      <p>Those OEMs now face dual pressure to diversify: July&#x27;s repricing and fresh export risk. After China&#x27;s November 30 export-licensing rules on high-performance legged robots and core joints (effective December 29), mid-December reports from the <a href="https://www.thestar.com.my/aseanplus/aseanplus-news/2026/12/14/the-us-has-a-kill-switch-for-chinese-robots-is-it-a-self-destruct-button" target="_blank" rel="noopener noreferrer">South China Morning Post (via The Star)</a> and the <a href="https://investinglive.com/stocks/wsj-chinese-military-demand-puts-nvidia-s-robot-chips-at-centre-of-us-export-debate/" target="_blank" rel="noopener noreferrer">Wall Street Journal (via InvestingLive)</a> indicated US officials have debated extending export restrictions to Jetson modules, which currently sit below datacenter thresholds. No rule has been announced, but the risk is now live.</p>
+      <p>Even with economics and geopolitics pointing toward the exit, migration is cautious. AgiBot SVP Wang Chuang told <a href="https://www.yicaiglobal.com/news/chinese-robotics-startup-agibot-aims-to-use-domestic-chips-senior-vp-says" target="_blank" rel="noopener noreferrer">Yicai Global</a> in July that the company ships domestic joint-control microcontrollers and communication chips, yet remains in early talks with domestic AI chipmakers for the main compute brain. <a href="https://www.digitimes.com/news/a20260421PD231/robot-risc-v-nvidia-beijing-cpu.html" target="_blank" rel="noopener noreferrer">Digitimes</a> reported Chinese makers evaluating RISC-V alternatives; UBTech partnered with Huawei on Ascend chips, and Unitree ships select non-Jetson models. A Zhejiang robotics CTO summarized the real bottleneck to SCMP: domestic parts like Rockchip&#x27;s RK3588 serve low- and mid-tier machines, while moving flagship robots off Jetson requires rebuilding software, revalidating AI models, and adapting simulation and training toolchains.</p>
+      <p>Hardware hikes create friction. Software lock-in destroys the price elasticity needed to walk away.</p>
+      <h2>Where value accrues—and where margins compress</h2>
+      <p>July&#x27;s reset shows exactly where pricing power sits in physical AI: at the intersection of scarce soldered DRAM and full-stack software gravity across CUDA, TensorRT, and Isaac. When one vendor controls both the memory-bundled module and the toolchain customers cannot leave without months of revalidation, component inflation does not squeeze vendor margins—it passes straight through across new and legacy SKUs.</p>
+      <p>Margin compression lands on single-source hardware OEMs trapped between fixed customer price ceilings and an unhedged compute BOM. The squeeze hits hardest in commercial mid-tier hardware—mobile robots, inspection rigs, and sub-$25,000 humanoids—where a $1,000 to $2,000 module swing comes straight out of gross margin.</p>
+      <p>In this market, <strong>memory optimization becomes COGS engineering</strong>. Before July, stepping from a 32GB to a 64GB Jetson AGX Orin module cost $700 at list ($899 to $1,599). Today that same 32GB costs $1,200 ($1,799 to $2,999), and the T4000-to-T5000 spread doubled from $1,000 to $2,000. Quantization, distillation, activation pruning, and tight KV-cache budgets are no longer just about hitting 30 Hz—they let a product ship on a lower memory tier.</p>
       <blockquote class="pullquote">The cheapest gigabyte is the one your model never needs.</blockquote>
-
-      <p>For founders approaching a hardware freeze—and deep-tech investors underwriting unit economics—five checks are worth running now:</p>
+      <p>For founders approaching a hardware freeze—and deep-tech investors underwriting edge-AI BOMs—five diligence checks belong in every review:</p>
       <ul>
-        <li><strong>Re-baseline the BOM on current list prices across every tier.</strong> Any financial model built on pre-July pricing is stale, and assuming you can fall back to Orin to protect margin no longer works.</li>
-        <li><strong>Price memory optimization as COGS reduction.</strong> Track peak working-set RAM alongside model accuracy. Every gigabyte shaved off the inference footprint is direct leverage against soldered-memory pricing.</li>
-        <li><strong>Make your second source real before you need it.</strong> Qualifying a non-NVIDIA edge platform only protects you if your runtime, perception stack, and validation suite are portable enough to cross over without a six-month rewrite.</li>
-        <li><strong>Negotiate allocation and lead time alongside price.</strong> In a multi-quarter DRAM squeeze, the harder question shifts from <em>"what does the module cost?"</em> to <em>"can my distributor deliver ten thousand units in Q3?"</em></li>
-        <li><strong>Stress-test gross margins for $1,000–$2,000 compute swings.</strong> On diligence calls, distinguish teams whose unit economics absorb a module repricing from those whose margins depend on 2024 dev-kit math.</li>
+        <li><strong>Re-baseline BOMs on post-July pricing across every tier.</strong> Models built on pre-July quotes are stale, and retreating to Orin no longer protects gross margin.</li>
+        <li><strong>Account for memory optimization as COGS reduction.</strong> Track peak working-set RAM alongside accuracy; every gigabyte shaved off the inference footprint is direct leverage against soldered-memory pricing.</li>
+        <li><strong>Verify software portability before lock-in bites.</strong> Second-source silicon exists only on slides unless the runtime, perception stack, and test suite can move without a six-month rewrite.</li>
+        <li><strong>Underwrite allocation and lead time alongside unit cost.</strong> In a multi-quarter DRAM squeeze, Q3 delivery certainty matters as much as the invoice price.</li>
+        <li><strong>Stress-test gross margins for $1,000 to $2,000 compute swings.</strong> Distinguish teams whose pricing power absorbs a module reset from those relying on 2024 dev-kit math.</li>
       </ul>
-
-      <h2>Keep the scale in perspective</h2>
-      <p>None of this means edge AI economics are broken. On a $50,000 industrial or humanoid system, a $2,000 module increase is a 4 percent BOM hit: uncomfortable, not fatal. Semiconductor pricing also moves in both directions—NVIDIA cut the Orin Nano Developer Kit to $249 as recently as December 2024—and if TrendForce's expectation of moderating DRAM gains in late 2027 plays out, some of this pressure could ease. Large contract buyers with multi-year supply agreements will absorb much of the shock before it ever hits a public list.</p>
-
-      <p>The mistake is treating edge compute as a static platform line item you pick once at architecture review and forget. After July, and with memory still tight heading into 2027, compute belongs in the same discipline as every other critical sourced part: dated quotes, memory-aware models, portable software, and supply conversations that start well before the production ramp.</p>
-
-      <div class="article-foot">
-        <span>Draft v3 · December 19, 2026 · Public sources only</span>
-        <a href="../tools/edge-estimator.html">Test these BOM numbers in the Edge AI Estimator →</a>
-      </div>
+      <h2>What could break this thesis</h2>
+      <p>Four counter-forces could blunt or reverse this repricing faster than current list sheets suggest:</p>
+      <ul>
+        <li><strong>H2 2027 DRAM moderation.</strong> TrendForce&#x27;s November 25 forecast expects quarterly DRAM gains to slow and potentially level off in H2 2027. Chip pricing moves both ways—NVIDIA cut the Orin Nano Developer Kit to $249 as recently as December 2024—so easing memory markets could bring back discounting.</li>
+        <li><strong>Negotiated enterprise volume pricing.</strong> Public FAQ rates reflect 1KU+ suggested list prices, not private multi-year supply deals. Scaled OEMs with volume leverage absorb much of the shock off-sheet.</li>
+        <li><strong>High-ASP BOM dilution.</strong> On a $50,000 industrial robot or flagship humanoid, a $2,000 module jump is a 4 percent BOM hit—uncomfortable, not fatal. The real squeeze sits in lower-ASP commercial machines.</li>
+        <li><strong>Alternative conventional DRAM capacity.</strong> As CSIS notes, the big three pivoting to HBM opens room for alternative suppliers—particularly Chinese DRAM makers—to add conventional supply over time. New output will not relieve a 2026–2027 BOM, but over two to three years it can cap the soldered-memory tax.</li>
+      </ul>
+      <p>Even if memory eases in late 2027, the discipline stays. Edge compute is no longer a static line item chosen once at architecture review and forgotten. It belongs alongside every other constrained sourced part: dated quotes, memory-aware models, portable inference stacks, and supply planning well ahead of production ramp.</p>
+      <div class="article-foot"><span>Draft v4, December 21, 2026. Every figure comes from the dated public sources linked above; nothing here reflects private or employer information.</span><a href="../tools/edge-estimator.html">Model these BOM numbers in the Edge AI Estimator →</a></div>
     </article>
-
-    <!-- TAB 2: Essay 2 (Draft v1) -->
     <article class="article" id="active-parameters-are-not-free" role="tabpanel">
-      <div class="article-meta">Field Note 02 · December 19, 2026 · Draft v1</div>
+      <div class="article-meta">Field Note 02 · Model Architecture · Updated Dec 20, 2026 · Draft v2</div>
       <h1>Active parameters are not free</h1>
-      <p class="deck">In late 2026, on-device AI stopped trying to shrink dense models and shifted to sparse ones that activate 2 to 4 billion parameters per token while storing 5 to 56 billion on disk. That solves the compute bottleneck—and hands the bill to memory, storage I/O, and the runtime.</p>
-
-      <p>If you deploy models onto constrained hardware, the most consequential shift in late 2026 was not a leaderboard jump. It was a change in what a model's name leaves out.</p>
-
-      <p>On December 4, Alibaba's Qwen team released <code>Qwen4-35B-A3B</code> under Apache 2.0 for local and on-device workflows. The label highlights 35 billion parameters and 3 billion active per token. Read the architecture notes, though, and the full model holds roughly 56 billion parameters: ~35B Mixture-of-Experts (MoE) weights (256 routed experts, ~3.8B active per token) plus ~20.5B parameters in a Per-Layer N-gram Embedding (PLE) table. That is nearly a 15× gap between the parameters that compute a token and the ones sitting on the device. (<a href="https://huggingface.co/blog/qwen4" target="_blank" rel="noopener noreferrer">Hugging Face Qwen 4 launch, Dec 4, 2026</a>)</p>
-
-      <p>It is not alone. Across 2026—and clustering sharply between September and December—on-device AI moved away from dense 1B–3B models toward sparse architectures that separate per-token compute from stored capacity, using MoE routing, Per-Layer Embeddings, or both.</p>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Model (2026)</th><th>Active</th><th>Total stored</th><th>Ratio</th><th>Mechanism</th><th>Published footprint &amp; runtime path</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Gemma 4 E2B</td><td class="num">2.3B</td><td class="num">5.1B</td><td class="num">2.2×</td><td>PLE</td><td>2.58 GB file; ~0.8 GB resident text weights, 1.12 GB mmap'd embeddings</td></tr>
-            <tr><td>Gemma 4 E4B</td><td class="num">4.5B</td><td class="num">8.0B</td><td class="num">1.8×</td><td>PLE</td><td>Mixed 2/4/8-bit mobile quants; memory-mapped PLE tables</td></tr>
-            <tr><td>Gemma 4 26B-A4B</td><td class="num">3.8B</td><td class="num">25.2B</td><td class="num">6.6×</td><td>MoE (8/128 + 1)</td><td>~11.6 GB experts; host-memory overflow on 16 GB GPU at 256K ctx</td></tr>
-            <tr><td>MiniCPM-V 4.7 35B-A3B</td><td class="num">~3.5B</td><td class="num">35.2B</td><td class="num">~10×</td><td>MoE</td><td>Contiguous flash layout + Lookahead prefetch (~3 GB RAM reported)</td></tr>
-            <tr><td>Qwen4-35B-A3B</td><td class="num">~3.8B</td><td class="num">~56B</td><td class="num">~14.7×</td><td>MoE + N-gram PLE</td><td>20.5–27.4 GiB file; ~10 GiB PLE read from SSD, 10.0–16.9 GiB GPU</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="sources-note">Sources: <a href="https://gemma.ai/models/gemma-4/model-card/" target="_blank" rel="noopener noreferrer">Gemma 4 model card</a> · <a href="https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm" target="_blank" rel="noopener noreferrer">LiteRT-LM Gemma 4 E2B</a> · <a href="https://developers.googleblog.com/run-gemma-4-faster-on-desktop-with-new-litert-accelerators/" target="_blank" rel="noopener noreferrer">Google Developers Blog (Dec 17)</a> · <a href="https://openbmb.cn/en/blog/minicpm-v-4-7-open-source" target="_blank" rel="noopener noreferrer">OpenBMB (Oct 13)</a> · <a href="https://huggingface.co/blog/qwen4" target="_blank" rel="noopener noreferrer">Qwen 4 (Dec 4)</a> · <a href="https://huggingface.co/blog/litert-community/qwen4-16gb-24gb-litertlm" target="_blank" rel="noopener noreferrer">LiteRT-LM Qwen4 (Dec 15)</a></p>
-
-      <p>The logic is straightforward. Dense 1B–3B models run fast on a phone or laptop, but hit a hard ceiling on world knowledge, coding, and multimodal reasoning. Dense 30B models clear that bar, but streaming tens of gigabytes per generated token across mobile memory buses peaking near 85 to 127 GB/s is too slow and power-hungry for interactive use. Sparse models split the difference: ~3B–4B of active compute per token, backed by 25B–56B of stored weights.</p>
-
-      <p>Mobile silicon is already adapting. On September 22, Qualcomm split its 2nm flagship into the Snapdragon 8 Elite Gen 6 and the Extreme Gen 6. As <a href="https://www.servethehome.com/qualcomm-unveils-snapdragon-8-elite-gen-6-and-elite-extreme-gen-6-next-gen-flagship-mobile-chips/3/" target="_blank" rel="noopener noreferrer">ServeTheHome</a> noted on September 26, both share the same Hexagon NPU cores and new transformer-focused Element Accelerator, but Qualcomm reserved a 50 percent larger NPU shared memory pool for the Extreme SKU—explicitly citing that cache as what enables 30B-parameter MoE models on a phone, alongside LPDDR6 support lifting peak memory bandwidth from 84.8 GB/s to 127.2 GB/s. (<a href="https://www.qualcomm.com/news/releases/2026/09/snapdragon-leads-the-agentic-ai-age-with-two-of-the-world-s-fast" target="_blank" rel="noopener noreferrer">Qualcomm, Sept 22, 2026</a>)</p>
-
-      <p>Here is the catch that rarely makes the launch post:</p>
+      <p class="deck">In late 2026, on-device AI stopped shrinking dense models and shifted to sparse ones activating 2B–4.5B parameters per token while storing 5B–56B on disk. That trade solves the compute bottleneck—and hands the systems bill, and the economic moat, to memory, storage I/O, and the runtime.</p>
+      <p>On December 4, Alibaba&#x27;s Qwen team released <code>Qwen4-35B-A3B</code> under Apache 2.0 (<a href="https://huggingface.co/blog/qwen4" target="_blank" rel="noopener noreferrer">Hugging Face Qwen 4 launch, Dec 4, 2026</a>). The name advertises 35 billion parameters and 3 billion active per token. Read the architecture notes, though, and the checkpoint actually holds roughly 56 billion parameters: ~35B Mixture-of-Experts (MoE) weights across 256 routed experts (~3.8B active per token) plus ~20.5B parameters in a Per-Layer N-gram Embedding (PLE) table—nearly a 15× gap between what computes a token and what sits on disk.</p>
+      <p>That gap quietly ended the &quot;shrink dense models&quot; era in edge AI. For three years, on-device deployment meant squeezing dense 1B–3B models into phone RAM. Between September and December 2026, leading labs converged on a different bargain: hold per-token compute at 2B–4.5B parameters while backing it with 5B–56B of stored capacity via MoE routing, Per-Layer Embeddings, or both.</p>
+      <div class="table-wrap"><table><thead><tr><th>Model (2026)</th><th>Active / effective</th><th>Total stored</th><th>Ratio</th><th>Sparsity mechanism</th><th>Published footprint and runtime path</th></tr></thead><tbody><tr><td>Gemma 4 E2B</td><td class="num">2.3B</td><td class="num">5.1B</td><td class="num">2.2×</td><td>Per-Layer Embeddings (PLE)</td><td class="num">2.58 GB file; ~0.8 GB resident text weights, 1.12 GB mmap&#x27;d embeddings</td></tr><tr><td>Gemma 4 E4B</td><td class="num">4.5B</td><td class="num">8.0B</td><td class="num">1.8×</td><td>Per-Layer Embeddings (PLE)</td><td>Mixed 2/4/8-bit mobile quants; memory-mapped PLE tables</td></tr><tr><td>Gemma 4 26B-A4B</td><td class="num">3.8B</td><td class="num">25.2B</td><td class="num">6.6×</td><td>MoE (8 of 128 + 1 shared)</td><td class="num">~11.6 GB experts; host-memory overflow on 16 GB GPU at 256K context</td></tr><tr><td>MiniCPM-V 4.7 35B-A3B</td><td class="num">~3.5B</td><td class="num">35.2B</td><td class="num">~10×</td><td>MoE</td><td>Contiguous flash layout + Lookahead prefetch (~3 GB RAM reported)</td></tr><tr><td>Qwen4-35B-A3B</td><td class="num">~3.8B</td><td class="num">~56B</td><td class="num">~14.7×</td><td>MoE (35B) + N-gram PLE (20.5B)</td><td class="num">20.5–27.4 GiB file; ~10 GiB PLE read from SSD, 10.0–16.9 GiB on GPU</td></tr></tbody></table></div>
+      <p class="sources-note">Sources: <a href="https://gemma.ai/models/gemma-4/model-card/" target="_blank" rel="noopener noreferrer">Gemma 4 model card</a> · <a href="https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm" target="_blank" rel="noopener noreferrer">LiteRT-LM Gemma 4 E2B</a> · <a href="https://developers.googleblog.com/run-gemma-4-faster-on-desktop-with-new-litert-accelerators/" target="_blank" rel="noopener noreferrer">Google Developers Blog (Dec 17, 2026)</a> · <a href="https://openbmb.cn/en/blog/minicpm-v-4-7-open-source" target="_blank" rel="noopener noreferrer">OpenBMB (Oct 13, 2026)</a> · <a href="https://huggingface.co/blog/qwen4" target="_blank" rel="noopener noreferrer">Hugging Face Qwen 4 (Dec 4, 2026)</a> · <a href="https://huggingface.co/blog/litert-community/qwen4-16gb-24gb-litertlm" target="_blank" rel="noopener noreferrer">LiteRT-LM Qwen4 (Dec 15, 2026)</a></p>
+      <p>Dense 1B–3B models run fast on phones and laptops but hit a ceiling on world knowledge, coding, and multimodal reasoning. Dense 30B models clear that bar, yet streaming tens of gigabytes per token over mobile buses peaking near 85 to 127 GB/s is too slow and power-hungry for interactive use. Sparse models split the difference.</p>
+      <p>Mobile silicon is already repricing around this shift. On September 22, Qualcomm split its 2nm flagship into the Snapdragon 8 Elite Gen 6 and Extreme Gen 6 (<a href="https://www.qualcomm.com/news/releases/2026/09/snapdragon-leads-the-agentic-ai-age-with-two-of-the-world-s-fast" target="_blank" rel="noopener noreferrer">Qualcomm press note, Sept 22, 2026</a>). As <a href="https://www.servethehome.com/qualcomm-unveils-snapdragon-8-elite-gen-6-and-elite-extreme-gen-6-next-gen-flagship-mobile-chips/3/" target="_blank" rel="noopener noreferrer">ServeTheHome</a> noted on September 26, both share identical Hexagon NPU cores and the new transformer-focused Element Accelerator. Qualcomm reserved a 50 percent larger NPU shared memory pool for the Extreme SKU—explicitly citing that cache as what enables 30B-parameter MoE models on a phone—alongside LPDDR6 lifting peak bandwidth from 84.8 GB/s to 127.2 GB/s. Segmenting flagship SKUs on cache and memory bandwidth instead of peak TOPS signals where the bottleneck moved.</p>
+      <p>The catch rarely makes the launch post:</p>
       <blockquote class="pullquote">Active parameters set your latency; total parameters still set your systems bill.</blockquote>
-
-      <p>Once a "3B-active" model carries 25B to 56B weights, three systems problems move to the center of deployment.</p>
-
+      <p>Once a &quot;3B-active&quot; model holds 25B–56B weights, three systems constraints move to the critical path.</p>
       <h2>1. Flash storage enters the inference memory hierarchy</h2>
-      <p>On December 15, Google's LiteRT community shipped 16 GB and 24 GB laptop builds of <code>Qwen4-35B-A3B</code>. The compact Q2 file is 20.5 GiB on disk yet takes 10.0 GiB on the GPU, because the runtime leaves the ~10 GiB PLE table on disk and reads only 16 rows per token from SSD. Even so, a full 128K context window on a 16 GB Mac mini consumes ~15 GB of RAM—enough that the authors advise closing other apps first.</p>
-
-      <p>On mobile, OpenBMB's October 13 release of <code>MiniCPM-V 4.7 35B-A3B</code> (65.6 GiB in BF16) lays out each expert contiguously on flash rather than across three scattered offsets, and uses Lookahead Expert Scheduling to prefetch over 80 percent of the next layer's experts while the current layer computes. OpenBMB reports 13+ tokens/s in ~3 GB of RAM on an iPhone 17 Pro Max and 17+ tokens/s on an iPad Pro M4. Those are vendor benchmarks rather than independent audits, so read the headline speed with normal skepticism—but the architectural direction is unmistakable. File layout, prefetching, and flash bandwidth are now first-class inference primitives.</p>
-
+      <p>On December 15, Google&#x27;s LiteRT community shipped 16 GB and 24 GB laptop builds of <code>Qwen4-35B-A3B</code> (<a href="https://huggingface.co/blog/litert-community/qwen4-16gb-24gb-litertlm" target="_blank" rel="noopener noreferrer">LiteRT-LM Qwen4, Dec 15, 2026</a>). The compact Q2 file takes 20.5 GiB on disk yet uses 10.0 GiB on the GPU, because the runtime leaves the ~10 GiB PLE table on SSD and reads only 16 rows per token. Even then, a 128K context window on a 16 GB Mac mini consumes ~15 GB of RAM—tight enough that the authors advise closing other apps first.</p>
+      <p>On mobile, OpenBMB&#x27;s October 13 release of <code>MiniCPM-V 4.7 35B-A3B</code> (65.6 GiB in BF16) lays out each expert contiguously on flash instead of across three scattered offsets, using Lookahead Expert Scheduling to prefetch over 80 percent of the next layer&#x27;s experts during compute (<a href="https://openbmb.cn/en/blog/minicpm-v-4-7-open-source" target="_blank" rel="noopener noreferrer">OpenBMB, Oct 13, 2026</a>). OpenBMB reports 13+ tokens/s in ~3 GB of RAM on an iPhone 17 Pro Max and 17+ tokens/s on an iPad Pro M4. Those are vendor numbers rather than independent audits, so discount the headline speed—but the direction is clear: file layout, prefetching, and flash bandwidth are now inference primitives.</p>
       <h2>2. Uniform quantization breaks down</h2>
-      <p>Pushing a dense 3B model to 2.4 bits usually wrecks coding and reasoning. Sparse models concentrate sensitivity in a tiny core. In LiteRT-LM's December 15 Qwen4 builds, keeping the always-active dense spine (attention, routing, and shared experts—under 4 percent of weights) at 8-bit while compressing routed MoE experts to 2–4 bits flipped the expected trade-off: the 3.4-bit Q3 build cut GPU memory 16 percent versus Day-0 Q4 (14.1 vs. 16.9 GiB) while matching or beating it across Google's evaluations, including HumanEval (92.1% vs. 88.4%). Mixed-precision quantization is now table stakes for sparse edge models.</p>
-
+      <p>Pushing a dense 3B model to 2.4 bits degrades coding and reasoning. Sparse models concentrate sensitivity inside a tiny core. In LiteRT-LM&#x27;s December 15 <code>Qwen4-35B-A3B</code> builds, holding the dense spine (attention, routing, and shared experts—under 4 percent of weights) at 8-bit while compressing routed MoE experts to 2–4 bits inverted the usual trade-off: the 3.4-bit Q3 build cut GPU memory 16 percent versus Day-0 Q4 (14.1 vs. 16.9 GiB) while matching or beating it across Google&#x27;s evaluations, including HumanEval (92.1% vs. 88.4%). Asymmetric mixed precision is now baseline engineering.</p>
       <h2>3. KV caches fight overflow weights for the same RAM</h2>
-      <p>On December 17, Google benchmarked <code>Gemma 4 26B-A4B</code> via LiteRT and NVIDIA TensorRT RTX on a 16 GB RTX 5080. Because expert weights alone take ~11.6 GB, running a 256K context window requires keeping KV caches in VRAM while streaming overflow weights over CUDA host-mapped memory, demanding at least 20 GiB of free host RAM. On a phone or edge board with soldered memory, long-context MoE forces a three-way squeeze between resident experts, KV cache, and OS headroom.</p>
-
-      <h2>What changes for builders and investors</h2>
-      <p>For product and engineering leaders shipping edge AI, three habits follow:</p>
+      <p>On December 17, Google benchmarked <code>Gemma 4 26B-A4B</code> via LiteRT and NVIDIA TensorRT RTX on a 16 GB RTX 5080 (<a href="https://developers.googleblog.com/run-gemma-4-faster-on-desktop-with-new-litert-accelerators/" target="_blank" rel="noopener noreferrer">Google Developers Blog, Dec 17, 2026</a>). With expert weights alone taking ~11.6 GB, running a 256K context window requires pinning KV caches in VRAM while streaming overflow weights over CUDA host-mapped memory—demanding at least 20 GiB of free host RAM. On phones or edge boards with unified soldered DRAM, no spare 20 GiB pool exists: long-context MoE creates a hard three-way squeeze between resident experts, KV cache, and OS headroom.</p>
+      <h2>The Three-Budget Rule for builders</h2>
+      <p>Stop sizing hardware off a single label like <code>E2B</code> or <code>A3B</code>. Sparse edge deployment requires <strong>the Three-Budget Rule</strong>:</p>
       <ul>
-        <li><strong>Budget three numbers, not one.</strong> Never size hardware off an <code>E2B</code> or <code>A3B</code> label. Track <em>active parameters</em> (compute and bandwidth floor), <em>resident working set</em> (dense spine, hot experts, and KV cache at target context), and <em>on-disk footprint</em> (OTA download size, flash wear, and cold-start I/O).</li>
-        <li><strong>Test cold starts under multitasking.</strong> A flash-streamed model looks smooth in an isolated warm-cache demo and stalls when the OS evicts page cache under real load.</li>
-        <li><strong>Make mixed precision a first-class design choice.</strong> Protecting the &lt;5% dense spine at 8-bit while compressing sparse experts and embedding tables buys more usable quality per gigabyte than squeezing a dense model uniformly.</li>
+        <li><strong>Active Compute:</strong> Active parameters per token (~2B–4.5B), setting arithmetic load, thermals, and steady-state latency.</li>
+        <li><strong>Resident Working Set:</strong> Dense spine, hot experts, and KV cache at target context—the true RAM bill deciding whether a 16 GB machine runs smoothly or starves the OS.</li>
+        <li><strong>On-Disk / Flash Footprint:</strong> Total stored weights (5B–56B), governing OTA size, storage friction, flash wear, and cold-start I/O.</li>
       </ul>
-
-      <p>For deep-tech investors, the sparse turn shifts where durable value sits. Peak NPU TOPS is increasingly commoditized. The harder bottlenecks are <strong>memory hierarchy</strong> (on-chip shared SRAM, wider LPDDR6 buses, flash-to-DRAM streaming paths), <strong>runtimes and compilers</strong> that automate prefetching, mixed-precision unpacking, and host spill without per-device hand tuning, and <strong>model families co-designed for tiered storage</strong> rather than trained for flat datacenter HBM and pruned afterward.</p>
-
-      <h2>Keep the scale in perspective</h2>
-      <p>Sparse models do not obsolete small dense ones. Pushing a 20 GB binary over the air to a consumer phone or field robot carries real distribution, storage, and cold-start costs. For always-on perception, voice triggers, or 4–8 GB hardware, a 1B–4B dense model—or a tightly scoped PLE model like Gemma 4 E2B—stays simpler to ship and bound in worst-case latency. And wherever connectivity is reliable, falling cloud inference prices keep raising the bar for what belongs locally at all.</p>
-
-      <p>For three years, on-device optimization meant making the whole model smaller. Late 2026 split that goal in two: the best local models are getting much larger on disk so they can stay small in compute. The teams that ship them cleanly will stop reading parameter count as a single number and engineer for the full path from flash to DRAM to silicon.</p>
-
-      <div class="article-foot">
-        <span>Draft v1 · December 19, 2026 · Public sources only</span>
-        <a href="../tools/edge-estimator.html">Model sparse MoE vs. dense footprints →</a>
-      </div>
+      <p>Two operational habits follow: <strong>test cold starts under multitasking</strong> (flash-streamed models run smoothly in warm-cache demos and stall once background apps evict page cache), and <strong>treat mixed precision as architecture</strong> (holding the under-5-percent dense spine at 8-bit while compressing sparse experts buys more quality per gigabyte than uniform quantization).</p>
+      <h2>Where value accrues</h2>
+      <p>For deep-tech investors, peak NPU TOPS is commoditizing—extra compute arrays sit idle when inference stalls on cache misses, DRAM bandwidth, or flash page faults. Durable moats shift to three bottlenecks:</p>
+      <ul>
+        <li><strong>Memory hierarchy and data-movement paths (silicon).</strong> Qualcomm&#x27;s Gen 6 split previews the playbook: shared NPU SRAM pools, wider LPDDR6 buses, and fast flash-to-DRAM DMA paths defend tier pricing while bare TOPS accelerators face margin compression.</li>
+        <li><strong>Prefetching and mixed-precision runtimes and compilers (software).</strong> Automating contiguous flash packing, lookahead prefetching, asymmetric 2/4/8-bit unpacking, and host spill across fragmented devices—without per-SKU hand tuning—owns the switching-cost layer between models and silicon.</li>
+        <li><strong>Tiered-storage-native model families (architecture).</strong> Models co-designed from pretraining for SRAM/DRAM/flash tiers—pairing compact dense spines with mmap-friendly embeddings and locality-aware MoE routing—outperform datacenter HBM checkpoints pruned afterward.</li>
+      </ul>
+      <h2>Where this thesis could be wrong</h2>
+      <p>Three constraints could cap how far sparse models reach in production fleets:</p>
+      <ul>
+        <li><strong>OTA binary size and cold-start tax.</strong> Pushing 20+ GB updates over cellular or Wi-Fi to phones, vehicles, or field robots brings distribution cost, storage pushback, flash wear, and cold-start stalls after OS cache eviction.</li>
+        <li><strong>1B–4B dense models stay dominant on always-on and low-RAM tiers.</strong> On 4–8 GB devices, wearables, voice triggers, and continuous perception loops, deterministic worst-case latency beats encyclopedic recall. Small dense models—or bounded PLE models like <code>Gemma 4 E2B</code> (2.58 GB file, ~0.8 GB resident text weights)—remain simpler to ship and bound.</li>
+        <li><strong>Falling cloud inference prices keep raising the local bar.</strong> Wherever connectivity is reliable, cheaper API tokens narrow the workflows worth maintaining 25B–56B weights across local storage tiers. Local sparse models win on privacy, offline reliability, and zero marginal query cost—not because storage is free.</li>
+      </ul>
+      <p>For three years, on-device optimization meant making the whole model smaller. Late 2026 split that goal in two: the strongest local models are getting much larger on disk so they can stay small in compute. The teams and investors who navigate this cycle well will stop treating parameter count as one number—and engineer for the full path from flash to DRAM to silicon.</p>
+      <div class="article-foot"><span>Draft v2, December 20, 2026. Every figure comes from the dated public sources linked above; nothing here reflects private or employer information.</span><a href="https://github.com/lawrence-su123/edge-ai-sizer">Budget all three memory numbers in edge-ai-sizer →</a></div>
+    </article>
+    <article class="article" id="the-npu-software-gap" role="tabpanel">
+      <div class="article-meta">Field Note 03 · Runtimes &amp; Compilers · Dec 20, 2026 · Draft v1</div>
+      <h1>The NPU software gap</h1>
+      <p class="deck">Two runtimes running the same model on the same smartphone NPU can differ in speed by more than 12×—and once generation starts, the CPU still beats the NPU. In late 2026, peak TOPS stopped predicting on-device performance; the compiler and runtime layer now decide what ships.</p>
+      <p>For years, edge AI silicon was sold on peak TOPS. Put 50 INT8 TOPS beside a sub-1-TFLOPS mobile CPU, and the call looked obvious: offload to the NPU and collect an order-of-magnitude speedup.</p>
+      <p>An October 16, 2026 study accepted by ACM SIGMETRICS 2027 (<a href="https://arxiv.org/abs/2607.05475" target="_blank" rel="noopener noreferrer">Cai et al., arXiv:2607.05475</a>) tested that claim across five mobile LLM frameworks (<code>llama.cpp</code>, <code>MNN</code>, <code>GENIE</code>, <code>MLLM</code>, <code>MLC-LLM</code>), three backends (CPU, GPU, NPU), and 400+ configurations on four Snapdragon flagships. On a OnePlus 15 running 4-bit <code>Qwen2.5-1.5B</code>, Qualcomm&#x27;s <code>GENIE</code> prefilled prompts on the Hexagon NPU at <strong>1,463.7 tokens/s</strong>. Running the same model on the same NPU via <code>llama.cpp</code> hit <strong>115.1 tokens/s</strong>—a <strong>12.7× gap</strong> on identical silicon.</p>
+      <p>Then came the sharper inversion. Once generation started, <code>GENIE</code> on the NPU fell to <strong>23.0 tokens/s</strong>, roughly tied with <code>llama.cpp</code> on the NPU. On the same phone, <code>llama.cpp</code> on the <strong>CPU</strong> decoded at <strong>55.7 tokens/s</strong>—more than twice as fast as the dedicated accelerator.</p>
+      <p>That closes the triangle reshaping edge AI in late 2026. Rising DRAM costs repriced soldered robotics modules and exposed CUDA lock-in; sparse MoE and Per-Layer Embedding models then solved per-token FLOPs by pushing flash streaming, mixed-precision unpacking, and KV-cache contention into software. Both forces land in the same place:</p>
+      <blockquote class="pullquote">Peak TOPS buys you a ceiling; the compiler and runtime decide which floor you actually ship on.</blockquote>
+      <h2>The Phase Split and the Compiler Tax</h2>
+      <p>Two mechanics explain why identical NPUs produce 12× spreads—and why a 50-TOPS accelerator loses decode to a CPU.</p>
+      <p>First is <strong>the Phase Split</strong>. Prefill processes prompts in parallel via compute-bound <code>GEMM</code> ops that fit an NPU&#x27;s tensor engine. Decode emits one token at a time via memory-bound <code>GEMV</code> ops, streaming weights and a growing KV cache. In <a href="https://arxiv.org/html/2607.05475v2" target="_blank" rel="noopener noreferrer">Cai et al.&#x27;s microbenchmarks</a>, the Snapdragon NPU exposed <strong>1 MB of L2 cache</strong> vs. <strong>12 MB</strong> on a CPU cluster, <strong>178–288 GB/s</strong> cached read bandwidth vs. <strong>480–536 GB/s</strong> on CPU, and <strong>39.7 GB/s</strong> DDR bandwidth vs. <strong>57–60 GB/s</strong> on CPU and GPU. Static-graph preallocation—cutting NPU decode <strong>20.0%–23.8%</strong> from 16 to 4,096 context—plus dispatch sync erases the NPU&#x27;s arithmetic edge during decode.</p>
+      <p>Second is <strong>the Compiler Tax</strong>, three layers of software loss that hit NPUs far harder than CPUs:</p>
+      <ul>
+        <li><strong>Hardware-underutilizing kernels.</strong> <code>GENIE</code>&#x27;s QNN path mapped prefill matrix multiplies onto Hexagon&#x27;s matrix unit (HMX), while <code>llama.cpp</code> hit only the vector unit (HVX)—leaving HMX idle and costing over 20× in MatMul cycles at large widths.</li>
+        <li><strong>Partial offloading and layout churn.</strong> Even frameworks sharing QNN diverged: <code>GENIE</code> hit <strong>1,219.2 tokens/s</strong> vs. <code>MNN</code>&#x27;s <strong>700.9 tokens/s</strong> because <code>MNN</code> kept self-attention on CPU, paying repeated handoff and layout penalties.</li>
+        <li><strong>Cross-backend scheduling waste.</strong> Compute-unit telemetry (<code>PowerBench</code>) showed the host CPU burning <strong>up to 30%</strong> of total energy during NPU runs just polling and syncing. CPU frequency tuning cut decode energy up to <strong>39.7%</strong>, and coordinating RPC polling, NPU sleep latency, and CPU clocks cut estimated SoC energy <strong>52.9%–53.2%</strong> across three datasets (~15.5% higher latency on shorter tasks, 0.8% lower on prefill-heavy LongBench v2).</li>
+      </ul>
+      <p>Activation quantization carries the same fragility: it doubled NPU speed and halved energy, yet raised perplexity <strong>4.7%–20.7%</strong> in matched Llama runs.</p>
+      <h2>The late-2026 runtime reshuffle</h2>
+      <p>In H2 2026, Apple, Google, Meta/PyTorch, and Microsoft all converged on <strong>two-stage compilation</strong>: ship a portable intermediate representation (IR) or API, then let vendor compilers specialize graphs per chip.</p>
+      <div class="table-wrap"><table><thead><tr><th>Runtime stack</th><th>Portable artifact</th><th>Late-2026 backends</th><th>Verified 2026 milestone</th><th>Structural catch</th></tr></thead><tbody><tr><td><strong>Apple Core AI</strong> (WWDC Jun 2026)</td><td><code>.aimodel</code> (MLIR IR) + <code>.aimodelc</code> AOT</td><td>Apple CPU, pipelined GPU, Neural Engine</td><td>Moves decode loop &amp; GPU sampling into runtime; LiteRT + Core AI runs <code>Gemma 4 E2B</code> 1.5× faster at 13.2× less SoC energy vs. GPU (M4 Pro)</td><td>OS 27+ floor; curated recipes; INT4 (macOS) vs. palettized 4-bit (iOS)</td></tr><tr><td><strong>Google LiteRT</strong> (Apr &amp; Dec 2026)</td><td>CompiledModel API + Play AI Packs</td><td>TensorRT RTX 1.7, Core AI, OpenVINO 2026.5, QNN, MediaTek, Tensor</td><td>Dec 17 desktop launch: <code>Gemma 4 26B-A4B</code> 64K TTFT cut 40%+ (9.0s vs. 15.1s on <code>llama.cpp</code>, RTX 5080); Intel NPU ~1.3× decode at ~half energy</td><td>Per-vendor quants, host-RAM spill rules, and multi-SKU QA remain</td></tr><tr><td><strong>PyTorch ExecuTorch</strong> (v1.6.0, Nov 3, 2026)</td><td><code>torch.export</code> → <code>.pte</code> (+ <code>.ptn</code> beta)</td><td>QNN 2.51, Core AI/ML/MLX, Ethos-U, NXP Neutron (GA), TensorRT, OpenVINO, Vulkan</td><td class="num">13–26 KiB MCU core; QNN Flexible Context Binary; LeRobot (<code>SmolVLA</code>, <code>pi0</code>) on CUDA, MLX, OpenVINO, XNNPACK</td><td>MediaTek NeuroPilot temporarily unsupported (Python 3.11+); Jetson Orin source-only</td></tr><tr><td><strong>Microsoft Windows ML</strong> (Nov–Dec 2026)</td><td>ONNX Runtime EPs + MLIR <code>CGIR</code></td><td>QNN, OpenVINO, TensorRT RTX, AMD Vitis AI/GPU, WebGPU</td><td>Nov 20 DirectX CGC adds MLIR compilation with AMD, Intel, NVIDIA, Qualcomm + GGUF/SafeTensors Task APIs</td><td>DX CGC launches GPU-first (driver-gated); NPU still uses ORT EPs</td></tr></tbody></table></div>
+      <p class="sources-note">Sources: <a href="https://developer.apple.com/core-ai/" target="_blank" rel="noopener noreferrer">Apple Core AI</a> · <a href="https://developer.apple.com/documentation/coreai/compiling-core-ai-models-ahead-of-time" target="_blank" rel="noopener noreferrer">Apple AOT</a> · <a href="https://enigmus.cc/posts/apple-core-ai-first-look" target="_blank" rel="noopener noreferrer">Enigmus (Jul 30, 2026)</a> · <a href="https://developers.googleblog.com/run-gemma-4-faster-on-desktop-with-new-litert-accelerators/" target="_blank" rel="noopener noreferrer">Google Developers Blog (Dec 17, 2026)</a> · <a href="https://developers.googleblog.com/building-real-world-on-device-ai-with-litert-and-npu/" target="_blank" rel="noopener noreferrer">LiteRT NPU (Apr 23, 2026)</a> · <a href="https://github.com/pytorch/executorch/releases" target="_blank" rel="noopener noreferrer">ExecuTorch v1.6.0 (Nov 3, 2026)</a> · <a href="https://arxiv.org/html/2605.08195v1" target="_blank" rel="noopener noreferrer">ExecuTorch MLSys 2026</a> · <a href="https://devblogs.microsoft.com/foundry-on-windows/winml-cgc/" target="_blank" rel="noopener noreferrer">Windows ML DX CGC (Nov 20, 2026)</a> · <a href="https://learn.microsoft.com/en-us/windows/ai/new-windows-ml/supported-execution-providers" target="_blank" rel="noopener noreferrer">Windows ML EPs (Dec 8, 2026)</a></p>
+      <p>Two lessons stand out. When a vendor path works end to end, the payoff is steep: Google&#x27;s <a href="https://developers.googleblog.com/building-real-world-on-device-ai-with-litert-and-npu/" target="_blank" rel="noopener noreferrer">April mobile rollouts</a> showed Argmax&#x27;s speech SDK doubling speed from GPU to NPU via AOT compilation and Google Meet shipping a 25× larger segmentation model within thermal limits, ahead of <a href="https://developers.googleblog.com/run-gemma-4-faster-on-desktop-with-new-litert-accelerators/" target="_blank" rel="noopener noreferrer">December&#x27;s 13.2× Neural Engine energy win</a> on MacBook Pro.</p>
+      <p>Yet portability still leaks beneath the API. In <a href="https://github.com/pytorch/executorch/releases" target="_blank" rel="noopener noreferrer">ExecuTorch v1.6.0</a>, MediaTek broke pending a Python 3.11+ NeuroPilot converter, Qualcomm added Flexible Context Binaries because per-SoC artifacts did not travel, and Meta introduced experimental <code>.ptn</code> load-time lowering to curb binary sprawl. On Apple silicon, <a href="https://enigmus.cc/posts/apple-core-ai-first-look" target="_blank" rel="noopener noreferrer">Enigmus documented</a> identical Core AI recipes exporting 2.2× slower across macOS SDK versions while OS 27+ gates the installed base. APIs are unifying; lowering stays brittle.</p>
+      <h2>What changes for builders</h2>
+      <ul>
+        <li><strong>Benchmark prefill, decode, and per-rail energy separately.</strong> Never size a launch off TOPS or blended tokens/s. Run prefill and always-on perception on the NPU, keep memory-bound decode where bandwidth wins, and measure host-CPU polling power so battery gains do not vanish in sync loops.</li>
+        <li><strong>Budget for the conversion and QA matrix.</strong> Each delegate adds quantization presets, AOT binaries, cold-start caches, and driver floors. Gate every backend with automated perplexity and latency checks before enabling activation quantization.</li>
+        <li><strong>Keep an engine-agnostic seam in product code.</strong> Wrap inference behind a thin session boundary (such as OS 27&#x27;s <code>LanguageModelSession</code> or LiteRT&#x27;s API) so broken converters or shifting OS floors take days to swap, not a rewrite.</li>
+      </ul>
+      <h2>Where value accrues for deep-tech investors</h2>
+      <p>The blunt underwriting question is simple: <strong>if compilers decide edge speed, should investors back standalone edge-compiler startups?</strong></p>
+      <p>Rarely as horizontal middleware. Apple, Google, Microsoft, Meta, NVIDIA, Qualcomm, and Intel give away runtime and delegate plumbing to defend OS gravity and silicon margins. Generic cross-NPU compiler startups get crushed between free OS runtimes above and closed silicon SDKs below, with little standalone pricing power.</p>
+      <p>Durable value accrues in three narrower layers:</p>
+      <ul>
+        <li><strong>Silicon incumbents with vertical software stacks.</strong> Compiler velocity is why NVIDIA held Jetson pricing power and why Qualcomm&#x27;s <code>GENIE</code>/QNN stack beats open kernels by over 12× on its own matrix units. Without first-party compilers, high-TOPS chips stay second-tier.</li>
+        <li><strong>Fleet telemetry, scheduling, and regression tooling.</strong> OS runtimes still under-serve per-rail power attribution, thermal-aware scheduling under concurrent apps, automated multi-SoC quality gates, and OTA per-SKU artifact delivery.</li>
+        <li><strong>Vertical edge-AI products and hardware-software systems.</strong> Robotics, clinical voice, automotive, and industrial teams capture runtime mastery in gross margin, battery life, and offline reliability—monetizing the finished system rather than developer middleware.</li>
+      </ul>
+      <h2>Where this thesis could be wrong</h2>
+      <p>Two shifts could narrow the NPU software gap faster than late-2026 benchmarks suggest. First, <strong>MLIR convergence</strong>—Core AI&#x27;s <code>.aimodel</code>, Windows ML&#x27;s <code>CGIR</code>, and ExecuTorch&#x27;s <code>.ptn</code>—pushes lowering into vendor drivers reading a shared graph IR; stable silicon backends over the next 24 months could compress a 12× spread into noise. Second, <strong>next-generation silicon is targeting the Phase Split directly</strong>: Qualcomm&#x27;s Snapdragon 8 Elite Extreme Gen 6 expanded shared NPU memory 50% alongside LPDDR6 bandwidth, and Apple&#x27;s Neural Engine with Core AI already beats Metal GPU on long-context <code>Gemma 4 E2B</code>. Larger SRAM and dynamic-shape NPUs could pull decode off the CPU.</p>
+      <p>Even if both land by 2028, teams ship across multi-year fleets, lagging OS floors, and uneven drivers. For the next several cycles, edge AI will not be won by peak TOPS on paper—it will be won by the software stack that reaches the silicon already in the box.</p>
+      <div class="article-foot"><span>Draft v1, December 20, 2026. Every figure comes from the dated public sources linked above; nothing here reflects private or employer information.</span><a href="../tools/edge-estimator.html">Explore bandwidth-bound decode limits →</a></div>
     </article>
   </main>
-
   <script>
     (function () {
       const root = document.documentElement;
@@ -503,7 +265,6 @@
         try { localStorage.setItem('lawrencesu-theme', next); } catch (_) {}
         applyTheme(next);
       });
-
       const tabs = Array.from(document.querySelectorAll('.subtab'));
       const panels = Array.from(document.querySelectorAll('.article'));
       function selectTab(id, updateHash) {
@@ -514,9 +275,7 @@
           t.setAttribute('aria-selected', on ? 'true' : 'false');
         });
         panels.forEach((p) => p.classList.toggle('active', p.id === target));
-        if (updateHash) {
-          try { history.replaceState(null, '', '#' + target); } catch (_) {}
-        }
+        if (updateHash) { try { history.replaceState(null, '', '#' + target); } catch (_) {} }
       }
       tabs.forEach((t) => t.addEventListener('click', () => selectTab(t.dataset.tab, true)));
       const initial = (window.location.hash || '').replace(/^#/, '');

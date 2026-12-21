@@ -19,7 +19,7 @@ Independent advising for startups and deep-tech investors across on-device and e
 ## Interactive Tools & Writing
 - **Edge vs. Cloud AI Feasibility & Unit-Economics Estimator** (https://www.lawrencesu.com/tools/edge-estimator.html): Interactive calculator estimating on-device RAM headroom, memory-bandwidth decode throughput, and 12-month incremental BOM vs. cloud API payback across wearables, phones, Jetson modules, and AI laptops.
 - **edge-ai-sizer (Open-Source Python CLI)** (https://github.com/lawrence-su123/edge-ai-sizer): Zero-dependency CLI modeling active compute, resident working set, on-disk footprint (including mixed-precision Q3), and Dec 2026 edge BOM vs. cloud API payback.
-- **Writing / Field Notes** (https://www.lawrencesu.com/writing/): Technical essays on edge compute economics (*The quiet repricing of edge compute*) and sparse on-device AI architecture (*Active parameters are not free*).
+- **Writing / Field Notes** (https://www.lawrencesu.com/writing/): Three-part Edge AI Compute & Systems trilogy covering silicon supply (*The quiet repricing of edge compute*), sparse model architecture (*Active parameters are not free*), and the NPU compiler/runtime stack (*The NPU software gap*).
 
 ## Education
 - M.S. in Electrical & Computer Engineering and Engineering Management, UCLA
