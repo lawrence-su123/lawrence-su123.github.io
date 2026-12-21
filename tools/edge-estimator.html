@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Edge vs. Cloud AI Estimator — Lawrence Su</title>
+  <style>
+    /* ========================================================================
+       GOOGLE SITES EMBED — Edge vs. Cloud AI Feasibility & Unit-Economics Tool
+       100% self-contained (zero external dependencies) · Matches lawrencesu.com
+       ======================================================================== */
+    :root {
+      --bg: #F4F8FD;
+      --surface: #FFFFFF;
+      --surface-soft: #F8FBFF;
+      --ink: #111824;
+      --ink-secondary: #47566B;
+      --ink-muted: #6C7D93;
+      --border: #DCE8F6;
+      --border-strong: #BCD5EE;
+      --accent: #3E8ED0;
+      --accent-soft: rgba(95, 168, 230, 0.14);
+      --accent-bar: #5FA8E6;
+      --good: #15803D;
+      --good-bg: rgba(21, 128, 61, 0.10);
+      --warn: #B45309;
+      --warn-bg: rgba(180, 83, 9, 0.11);
+      --bad: #B91C1C;
+      --bad-bg: rgba(185, 28, 28, 0.10);
+      --shadow: 0 8px 28px rgba(24, 62, 108, 0.06);
+      --font-sans: 'Google Sans', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius: 16px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0B1017;
+      --surface: #121923;
+      --surface-soft: #172130;
+      --ink: #EEF4FB;
+      --ink-secondary: #B4C3D6;
+      --ink-muted: #8295AC;
+      --border: #223044;
+      --border-strong: #344863;
+      --accent: #8FD0FF;
+      --accent-soft: rgba(143, 208, 255, 0.14);
+      --accent-bar: #6ABBF7;
+      --good: #4ADE80;
+      --good-bg: rgba(74, 222, 128, 0.12);
+      --warn: #FBBF24;
+      --warn-bg: rgba(251, 191, 36, 0.13);
+      --bad: #F87171;
+      --bad-bg: rgba(248, 113, 113, 0.14);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 20px 18px 24px;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sheet-sync-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      color: var(--ink-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 999px;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .title {
+      font-size: clamp(20px, 2.6vw, 26px);
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      margin: 0 0 4px;
+      color: var(--ink);
+    }
+
+    .subtitle {
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      margin: 0;
+      max-width: 660px;
+    }
+
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      transition: border-color 150ms ease, color 150ms ease;
+      white-space: nowrap;
+    }
+
+    .theme-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    /* Preset Strip */
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 150ms ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+      color: var(--ink);
+    }
+
+    .preset-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Main Split Layout */
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-heading {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      margin: 0 0 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Controls */
+    .control {
+      margin-bottom: 14px;
+    }
+
+    .control:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .control-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .control-val {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--accent);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .segmented {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      gap: 6px;
+    }
+
+    .seg-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink-secondary);
+      border-radius: 8px;
+      padding: 7px 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 140ms ease;
+      text-align: center;
+    }
+
+    .seg-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      margin-bottom: 14px;
+    }
+
+    .toggle-label {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+
+    .toggle-label strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .hw-specs {
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 14px 0;
+    }
+
+    /* Outputs */
+    .verdict-banner {
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      border: 1px solid transparent;
+    }
+
+    .verdict-banner.good { background: var(--good-bg); border-color: color-mix(in srgb, var(--good) 28%, transparent); }
+    .verdict-banner.warn { background: var(--warn-bg); border-color: color-mix(in srgb, var(--warn) 30%, transparent); }
+    .verdict-banner.bad  { background: var(--bad-bg);  border-color: color-mix(in srgb, var(--bad) 30%, transparent); }
+
+    .verdict-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    .verdict-banner.good .verdict-tag { color: var(--good); }
+    .verdict-banner.warn .verdict-tag { color: var(--warn); }
+    .verdict-banner.bad  .verdict-tag { color: var(--bad); }
+
+    .verdict-text {
+      font-size: 13px;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .kpi {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 11px;
+    }
+
+    .kpi-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-num {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      margin-top: 2px;
+    }
+
+    /* Visual Bars */
+    .meter-block {
+      margin-bottom: 14px;
+    }
+
+    .meter-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12.5px;
+      margin-bottom: 6px;
+    }
+
+    .meter-head strong {
+      font-weight: 600;
+    }
+
+    .meter-mono {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-track {
+      height: 10px;
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .bar-seg-weights { background: var(--accent-bar); height: 100%; transition: width 220ms ease; }
+    .bar-seg-kv      { background: #93C5FD; height: 100%; transition: width 220ms ease; }
+    .bar-seg-over    { background: var(--bad); height: 100%; transition: width 220ms ease; }
+
+    .bar-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    /* Economics Comparison Bars */
+    .econ-row {
+      margin-bottom: 9px;
+    }
+
+    .econ-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .econ-bar-bg {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .econ-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 220ms ease;
+    }
+
+    .econ-edge  { background: var(--accent-bar); }
+    .econ-cloud { background: #94A3B8; }
+
+    .notes-list {
+      margin: 12px 0 0;
+      padding: 10px 12px 10px 26px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+
+    .notes-list li {
+      margin-bottom: 4px;
+    }
+
+    .notes-list li:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Action Row */
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #FFFFFF;
+      border: 1px solid var(--accent);
+      border-radius: 9px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 150ms ease;
+    }
+
+    [data-theme="dark"] .btn-primary {
+      color: #08121D;
+    }
+
+    .btn-primary:hover { opacity: 0.9; }
+
+    .btn-secondary {
+      background: var(--surface-soft);
+      color: var(--ink);
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 150ms ease;
+    }
+
+    .btn-secondary:hover { border-color: var(--accent); }
+
+    .copy-fallback {
+      margin-top: 10px;
+      display: none;
+    }
+
+    .copy-fallback.show {
+      display: block;
+    }
+
+    .copy-fallback textarea {
+      width: 100%;
+      min-height: 92px;
+      padding: 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      resize: vertical;
+    }
+
+    .footnote {
+      margin-top: 12px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media (max-width: 780px) {
+      .grid { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 460px) {
+      .shell { padding: 14px 12px 18px; }
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">
+          <span id="cfg-eyebrow">Interactive Tool · On-Device AI &amp; Compute</span>
+          <span id="sheet-badge" class="sheet-sync-dot" style="display:none;">● Sheet Synced</span>
+        </div>
+        <h1 class="title" id="cfg-title">Edge vs. Cloud AI Feasibility &amp; Unit-Economics Estimator</h1>
+        <p class="subtitle" id="cfg-subtitle">
+          Quick sanity check for founders &amp; deep-tech investors: test RAM headroom, memory-bandwidth decode speed, and 12-month on-device BOM vs. cloud API payback.
+        </p>
+      </div>
+      <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle theme">Dark mode</button>
+    </header>
+
+    <!-- One-click presets -->
+    <div class="presets" id="presets-bar" role="group" aria-label="Scenario presets"></div>
+
+    <div class="grid">
+      <!-- LEFT: Controls -->
+      <section class="card" aria-label="Model and hardware inputs">
+        <div class="card-heading">
+          <span>01 · Model &amp; Silicon Inputs</span>
+          <span id="active-preset-label">Custom</span>
+        </div>
+
+        <div class="control">
+          <div class="control-row">
+            <label class="control-label" for="hw-select">Target Edge Hardware</label>
+            <span class="control-val" id="hw-usable-readout">6.5 GB usable</span>
+          </div>
+          <select id="hw-select"></select>
+          <div class="hw-specs" id="hw-specs"></div>
+        </div>
+
+        <div class="control">
+          <div class="control-row">
+            <label class="control-label" for="params-slider">Total Model Parameters</label>
+            <span class="control-val" id="params-readout">3.0B</span>
+          </div>
+          <input id="params-slider" type="range" min="0" max="10" step="1" value="3" />
+        </div>
+
+        <div class="toggle-row">
+          <label class="toggle-label" for="moe-toggle">
+            <strong>Sparse MoE</strong> (25% active params/token, full RAM)
+          </label>
+          <input id="moe-toggle" type="checkbox" />
+        </div>
+
+        <div class="two-col">
+          <div class="control">
+            <div class="control-row">
+              <span class="control-label">Quantization</span>
+            </div>
+            <div class="segmented" id="quant-group" role="group" aria-label="Quantization">
+              <button type="button" class="seg-btn" data-quant="FP16">FP16</button>
+              <button type="button" class="seg-btn" data-quant="INT8">INT8</button>
+              <button type="button" class="seg-btn active" data-quant="INT4">INT4</button>
+            </div>
+          </div>
+
+          <div class="control">
+            <div class="control-row">
+              <span class="control-label">Context Window</span>
+            </div>
+            <div class="segmented" id="ctx-group" role="group" aria-label="Context length">
+              <button type="button" class="seg-btn" data-ctx="2">2K</button>
+              <button type="button" class="seg-btn active" data-ctx="8">8K</button>
+              <button type="button" class="seg-btn" data-ctx="32">32K</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="card-heading" style="margin-bottom:10px;">
+          <span>02 · Fleet &amp; Unit Economics</span>
+        </div>
+
+        <div class="two-col">
+          <div class="control">
+            <div class="control-row">
+              <label class="control-label" for="queries-slider">Queries / Device / Day</label>
+              <span class="control-val" id="queries-readout">40</span>
+            </div>
+            <input id="queries-slider" type="range" min="5" max="400" step="5" value="40" />
+          </div>
+
+          <div class="control">
+            <div class="control-row">
+              <label class="control-label" for="fleet-slider">Active Fleet Size</label>
+              <span class="control-val" id="fleet-readout">25k</span>
+            </div>
+            <input id="fleet-slider" type="range" min="0" max="8" step="1" value="4" />
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="control">
+            <div class="control-row">
+              <label class="control-label" for="bom-slider">Incremental Edge BOM</label>
+              <span class="control-val" id="bom-readout">$0</span>
+            </div>
+            <input id="bom-slider" type="range" min="0" max="1000" step="5" value="0" />
+          </div>
+
+          <div class="control">
+            <div class="control-row">
+              <label class="control-label" for="cloud-slider">Cloud API ($/1M tok)</label>
+              <span class="control-val" id="cloud-readout">$0.80</span>
+            </div>
+            <input id="cloud-slider" type="range" min="0.10" max="5.00" step="0.10" value="0.80" />
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: Live Outputs -->
+      <section class="card" aria-label="Feasibility and economics outputs">
+        <div class="card-heading">
+          <span>03 · Live Engineering &amp; Cost Output</span>
+          <span id="tok-budget-note">1.5K tok/query</span>
+        </div>
+
+        <div class="verdict-banner good" id="verdict-banner">
+          <div class="verdict-tag" id="verdict-tag">STRONG ON-DEVICE FIT</div>
+          <p class="verdict-text" id="verdict-text"></p>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Memory Footprint</div>
+            <div class="kpi-num" id="kpi-mem">2.1 GB</div>
+            <div class="kpi-sub" id="kpi-mem-sub">of 6.5 GB usable</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Est. Decode Speed</div>
+            <div class="kpi-num" id="kpi-tps">24 tok/s</div>
+            <div class="kpi-sub" id="kpi-tps-sub">Conversational ✓</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">BOM Payback</div>
+            <div class="kpi-num" id="kpi-payback">Day 1</div>
+            <div class="kpi-sub" id="kpi-payback-sub">vs. cloud API</div>
+          </div>
+        </div>
+
+        <!-- RAM Headroom Meter -->
+        <div class="meter-block">
+          <div class="meter-head">
+            <strong>Usable Device RAM Allocation</strong>
+            <span class="meter-mono" id="ram-pct-label">32% used</span>
+          </div>
+          <div class="bar-track" aria-hidden="true">
+            <div class="bar-seg-weights" id="bar-weights" style="width:26%"></div>
+            <div class="bar-seg-kv" id="bar-kv" style="width:6%"></div>
+            <div class="bar-seg-over" id="bar-over" style="width:0%"></div>
+          </div>
+          <div class="bar-legend">
+            <span><span class="dot" style="background:var(--accent-bar)"></span>Weights: <strong id="leg-weights">1.7 GB</strong></span>
+            <span><span class="dot" style="background:#93C5FD"></span>KV Cache (GQA): <strong id="leg-kv">0.4 GB</strong></span>
+            <span><span class="dot" style="background:var(--border-strong)"></span>Headroom: <strong id="leg-headroom">4.4 GB</strong></span>
+          </div>
+        </div>
+
+        <!-- 12-Month Fleet Unit Economics -->
+        <div class="meter-block" style="margin-bottom:0;">
+          <div class="meter-head">
+            <strong>12-Month Fleet Cost Comparison</strong>
+            <span class="meter-mono" id="fleet-savings-label">Saves $438K/yr</span>
+          </div>
+          <div class="econ-row">
+            <div class="meter-head" style="margin-bottom:4px;font-size:12px;">
+              <span>Edge Incremental Hardware BOM (Year 1)</span>
+              <span class="meter-mono" id="econ-edge-val">$0</span>
+            </div>
+            <div class="econ-bar-bg"><div class="econ-bar-fill econ-edge" id="econ-edge-bar" style="width:0%"></div></div>
+          </div>
+          <div class="econ-row">
+            <div class="meter-head" style="margin-bottom:4px;font-size:12px;">
+              <span>Cloud Inference API Spend (12 months)</span>
+              <span class="meter-mono" id="econ-cloud-val">$438K</span>
+            </div>
+            <div class="econ-bar-bg"><div class="econ-bar-fill econ-cloud" id="econ-cloud-bar" style="width:100%"></div></div>
+          </div>
+        </div>
+
+        <ul class="notes-list" id="notes-list"></ul>
+
+        <div class="actions">
+          <a id="cta-email" class="btn-primary" href="#" target="_top">Pressure-test this architecture →</a>
+          <button type="button" id="copy-btn" class="btn-secondary">Copy spec summary</button>
+        </div>
+
+        <div class="copy-fallback" id="copy-fallback">
+          <textarea id="copy-textarea" readonly aria-label="Scenario summary text"></textarea>
+        </div>
+      </section>
+    </div>
+
+    <div class="footnote">
+      <span>Bandwidth-bound batch-1 decode model (GQA KV-cache, ~0.55 B/param INT4 with group scales).</span>
+      <span>Built by <strong id="cfg-owner">Lawrence Su</strong> · Independent advising</span>
+    </div>
+  </div>
+
+  <script>
+    /* ========================================================================
+       EDIT ME — LIVE CONFIG (Edit directly in Google Sites -> Edit Embed Code)
+       ======================================================================== */
+    const SITE_CONFIG = {
+      ownerName: "Lawrence Su",
+      eyebrow: "Interactive Tool · On-Device AI & Compute",
+      title: "Edge vs. Cloud AI Feasibility & Unit-Economics Estimator",
+      subtitle: "Quick sanity check for founders & deep-tech investors: test RAM headroom, memory-bandwidth decode speed, and 12-month on-device BOM vs. cloud API payback.",
+      contactEmail: "lawrence.su123@gmail.com",
+      ctaLabel: "Pressure-test this architecture →",
+      // OPTIONAL: Paste a Google Sheets "Publish to web -> CSV" URL with columns:
+      // id,name,totalRamGB,usableRamGB,bandwidthGBs,bwEff,tdpW,defaultBomUSD,note
+      // Leave blank ("") to use the built-in profiles below.
+      googleSheetCsvUrl: "",
+
+      // Average total tokens (prompt + output) per query
+      tokensPerQuery: 1500,
+
+      hardware: [
+        {
+          id: "wearable",
+          name: "Smart Glasses / Wearable NPU (4 GB LPDDR5)",
+          totalRamGB: 4,
+          usableRamGB: 2.2,
+          bandwidthGBs: 25,
+          bwEff: 0.55,
+          tdpW: 2,
+          defaultBomUSD: 18,
+          note: "Strict 1–2W sustained thermal ceiling; favor <=2B INT4 or wake-word + cloud escalation."
+        },
+        {
+          id: "phone",
+          name: "Flagship Smartphone NPU (12 GB RAM, BYOD)",
+          totalRamGB: 12,
+          usableRamGB: 5.5,
+          bandwidthGBs: 68,
+          bwEff: 0.62,
+          tdpW: 5,
+          defaultBomUSD: 0,
+          note: "OS memory jetsam caps ML apps well below physical RAM; $0 incremental BOM on user-owned phones."
+        },
+        {
+          id: "orin-nano",
+          name: "NVIDIA Jetson Orin Nano Super (8 GB)",
+          totalRamGB: 8,
+          usableRamGB: 6.2,
+          bandwidthGBs: 102,
+          bwEff: 0.65,
+          tdpW: 25,
+          defaultBomUSD: 249,
+          note: "Great price/perf for compact AMRs, kiosks, and smart cameras up to ~7B INT4."
+        },
+        {
+          id: "orin-nx",
+          name: "NVIDIA Jetson Orin NX (16 GB)",
+          totalRamGB: 16,
+          usableRamGB: 13.0,
+          bandwidthGBs: 102,
+          bwEff: 0.68,
+          tdpW: 25,
+          defaultBomUSD: 499,
+          note: "Workhorse embedded robotics module; fits 8B–14B INT4 alongside perception stack."
+        },
+        {
+          id: "agx-orin",
+          name: "NVIDIA Jetson AGX Orin (64 GB)",
+          totalRamGB: 64,
+          usableRamGB: 54.0,
+          bandwidthGBs: 204,
+          bwEff: 0.70,
+          tdpW: 45,
+          defaultBomUSD: 999,
+          note: "High-compute edge server / humanoid & AV compute; supports 32B–70B INT4 or multi-model pipelines."
+        },
+        {
+          id: "laptop",
+          name: "AI Laptop Unified Memory (32 GB, BYOD)",
+          totalRamGB: 32,
+          usableRamGB: 22.0,
+          bandwidthGBs: 200,
+          bwEff: 0.72,
+          tdpW: 28,
+          defaultBomUSD: 0,
+          note: "Strong local coding/agent throughput on user-owned hardware with zero cloud API cost."
+        }
+      ],
+
+      presets: [
+        {
+          label: "Smart Glasses · 1.5B VLM",
+          hwId: "wearable", paramsIdx: 2, moe: false, quant: "INT4", ctx: 2,
+          queries: 60, fleetIdx: 5, bom: 18, cloud: 0.90
+        },
+        {
+          label: "Flagship Phone · 3B LLM",
+          hwId: "phone", paramsIdx: 3, moe: false, quant: "INT4", ctx: 8,
+          queries: 35, fleetIdx: 6, bom: 0, cloud: 0.60
+        },
+        {
+          label: "Robotics · Jetson Orin NX",
+          hwId: "orin-nx", paramsIdx: 5, moe: false, quant: "INT4", ctx: 8,
+          queries: 180, fleetIdx: 3, bom: 499, cloud: 1.20
+        },
+        {
+          label: "Autonomous Fleet · 32B MoE",
+          hwId: "agx-orin", paramsIdx: 8, moe: true, quant: "INT4", ctx: 8,
+          queries: 300, fleetIdx: 2, bom: 999, cloud: 2.00
+        }
+      ]
+    };
+
+    /* ========================================================================
+       ENGINE & UI LOGIC (No edits needed below unless customizing formulas)
+       ======================================================================== */
+    const PARAM_STEPS = [0.5, 1.0, 1.5, 3.0, 4.0, 8.0, 14.0, 24.0, 32.0, 48.0, 70.0];
+    const FLEET_STEPS = [500, 1000, 2500, 5000, 10000, 25000, 100000, 250000, 500000];
+    const BYTES_PER_PARAM = { FP16: 2.0, INT8: 1.05, INT4: 0.55 };
+
+    const state = {
+      hwId: "phone",
+      paramsIdx: 3,
+      moe: false,
+      quant: "INT4",
+      ctx: 8,
+      queries: 35,
+      fleetIdx: 6,
+      bom: 0,
+      cloud: 0.60,
+      presetName: "Flagship Phone · 3B LLM"
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function fmtMoney(n) {
+      if (n >= 1e9) return "$" + (n / 1e9).toFixed(2) + "B";
+      if (n >= 1e6) return "$" + (n / 1e6).toFixed(2) + "M";
+      if (n >= 1e3) return "$" + Math.round(n / 1e3) + "K";
+      return "$" + Math.round(n).toLocaleString();
+    }
+
+    function fmtFleet(n) {
+      if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
+      if (n >= 1e3) return (n / 1e3).toFixed(n % 1000 === 0 ? 0 : 1) + "k";
+      return String(n);
+    }
+
+    function getHw() {
+      return SITE_CONFIG.hardware.find(h => h.id === state.hwId) || SITE_CONFIG.hardware[0];
+    }
+
+    function populateHardware() {
+      const sel = $("hw-select");
+      sel.innerHTML = SITE_CONFIG.hardware
+        .map(h => `<option value="${h.id}">${h.name}</option>`)
+        .join("");
+      sel.value = state.hwId;
+    }
+
+    function populatePresets() {
+      const bar = $("presets-bar");
+      bar.innerHTML = SITE_CONFIG.presets
+        .map((p, idx) => `<button type="button" class="preset-btn" data-preset="${idx}">${p.label}</button>`)
+        .join("");
+      bar.querySelectorAll(".preset-btn").forEach(btn => {
+        btn.addEventListener("click", () => applyPreset(Number(btn.dataset.preset)));
+      });
+    }
+
+    function applyPreset(idx) {
+      const p = SITE_CONFIG.presets[idx];
+      if (!p) return;
+      state.hwId = p.hwId;
+      state.paramsIdx = p.paramsIdx;
+      state.moe = p.moe;
+      state.quant = p.quant;
+      state.ctx = p.ctx;
+      state.queries = p.queries;
+      state.fleetIdx = p.fleetIdx;
+      state.bom = p.bom;
+      state.cloud = p.cloud;
+      state.presetName = p.label;
+
+      $("hw-select").value = state.hwId;
+      $("params-slider").value = state.paramsIdx;
+      $("moe-toggle").checked = state.moe;
+      $("queries-slider").value = state.queries;
+      $("fleet-slider").value = state.fleetIdx;
+      $("bom-slider").value = state.bom;
+      $("cloud-slider").value = state.cloud;
+
+      syncButtonGroups();
+      document.querySelectorAll(".preset-btn").forEach((b, i) => {
+        b.classList.toggle("active", i === idx);
+      });
+      render();
+    }
+
+    function markCustom() {
+      state.presetName = "Custom";
+      document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+    }
+
+    function syncButtonGroups() {
+      document.querySelectorAll("#quant-group .seg-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.quant === state.quant);
+      });
+      document.querySelectorAll("#ctx-group .seg-btn").forEach(b => {
+        b.classList.toggle("active", Number(b.dataset.ctx) === state.ctx);
+      });
+    }
+
+    function compute() {
+      const hw = getHw();
+      const totalParamsB = PARAM_STEPS[state.paramsIdx];
+      const activeParamsB = state.moe ? Math.max(0.5, totalParamsB * 0.25) : totalParamsB;
+      const bpp = BYTES_PER_PARAM[state.quant];
+
+      const weightsGB = totalParamsB * bpp;
+      const activeWeightsGB = activeParamsB * bpp;
+      const kvPrecisionScale = state.quant === "INT4" ? 0.65 : (state.quant === "INT8" ? 0.8 : 1.0);
+      const kvGB = state.ctx * (0.038 * Math.pow(totalParamsB, 0.55)) * kvPrecisionScale;
+      const totalMemGB = weightsGB + kvGB;
+      const headroomGB = hw.usableRamGB - totalMemGB;
+      const memPct = (totalMemGB / hw.usableRamGB) * 100;
+
+      const effectiveBW = hw.bandwidthGBs * hw.bwEff;
+      const tokPerSec = effectiveBW / Math.max(0.25, activeWeightsGB + kvGB * 0.25);
+
+      const fleet = FLEET_STEPS[state.fleetIdx];
+      const annualTokensPerDevice = state.queries * SITE_CONFIG.tokensPerQuery * 365;
+      const cloudCostPerDeviceYr = (annualTokensPerDevice / 1e6) * state.cloud;
+      const cloudFleetYr = cloudCostPerDeviceYr * fleet;
+      const edgeBomFleet = state.bom * fleet;
+      const year1Savings = cloudFleetYr - edgeBomFleet;
+      const paybackMonths = state.bom === 0 ? 0 : (cloudCostPerDeviceYr > 0 ? (state.bom / (cloudCostPerDeviceYr / 12)) : Infinity);
+
+      const fitsRam = totalMemGB <= hw.usableRamGB;
+      const fastEnough = tokPerSec >= 12;
+      const borderlineSpeed = tokPerSec >= 6 && tokPerSec < 12;
+
+      let status = "good";
+      let tag = "STRONG ON-DEVICE FIT";
+      let verdict = "";
+
+      if (!fitsRam) {
+        status = "bad";
+        tag = "EXCEEDS USABLE RAM — DISTILL OR SPLIT";
+        verdict = `Needs ${totalMemGB.toFixed(1)} GB vs. ${hw.usableRamGB.toFixed(1)} GB usable on ${hw.name.split(" (")[0]}. Quantize to INT4, distill to a smaller backbone, or use a cloud fallback.`;
+      } else if (tokPerSec < 6) {
+        status = "bad";
+        tag = "MEMORY-BANDWIDTH BOTTLENECK";
+        verdict = `Fits in RAM, but ~${tokPerSec.toFixed(1)} tok/s is too slow for interactive UX on ${hw.bandwidthGBs} GB/s memory. Try smaller active params (MoE) or higher-bandwidth silicon.`;
+      } else if (borderlineSpeed || memPct > 85 || paybackMonths > 18) {
+        status = "warn";
+        tag = "HYBRID EDGE + CLOUD RECOMMENDED";
+        verdict = `Feasible (~${tokPerSec.toFixed(0)} tok/s, ${Math.round(memPct)}% usable RAM), but tight on ${memPct > 85 ? "memory headroom" : (paybackMonths > 18 ? "BOM payback (" + paybackMonths.toFixed(0) + " mo)" : "latency")}. Run a small on-device router and escalate hard queries to cloud.`;
+      } else {
+        const paybackStr = state.bom === 0 ? "immediate Day-1 ROI ($0 incremental BOM)" : `BOM payback in ~${paybackMonths.toFixed(1)} months`;
+        verdict = `Fits cleanly with ${headroomGB.toFixed(1)} GB headroom at ~${tokPerSec.toFixed(0)} tok/s, achieving ${paybackStr} and avoiding ${fmtMoney(cloudFleetYr)}/yr in cloud API spend.`;
+      }
+
+      return {
+        hw, totalParamsB, activeParamsB, weightsGB, kvGB, totalMemGB, headroomGB, memPct,
+        tokPerSec, fleet, cloudCostPerDeviceYr, cloudFleetYr, edgeBomFleet, year1Savings,
+        paybackMonths, fitsRam, status, tag, verdict
+      };
+    }
+
+    function buildSummaryText(r) {
+      const paybackText = r.paybackMonths === 0 ? "Day 1 ($0 BOM)" : `${r.paybackMonths.toFixed(1)} months`;
+      return [
+        `Edge vs. Cloud AI Scenario (${state.presetName})`,
+        `- Hardware: ${r.hw.name} (${r.hw.usableRamGB} GB usable, ${r.hw.bandwidthGBs} GB/s, ${r.hw.tdpW}W TDP)`,
+        `- Model: ${r.totalParamsB}B${state.moe ? " MoE (~" + r.activeParamsB.toFixed(1) + "B active)" : " dense"} · ${state.quant} · ${state.ctx}K context`,
+        `- Memory: ${r.totalMemGB.toFixed(1)} GB (${r.weightsGB.toFixed(1)} GB weights + ${r.kvGB.toFixed(1)} GB KV) vs. ${r.hw.usableRamGB} GB usable`,
+        `- Est. Decode Speed: ~${r.tokPerSec.toFixed(1)} tok/s`,
+        `- Fleet Economics (${fmtFleet(r.fleet)} devices, ${state.queries} q/day @ $${state.cloud.toFixed(2)}/1M tok): Edge BOM ${fmtMoney(r.edgeBomFleet)} vs. Cloud ${fmtMoney(r.cloudFleetYr)}/yr (Payback: ${paybackText})`,
+        `- Verdict: ${r.tag}`
+      ].join("\n");
+    }
+
+    function render() {
+      const r = compute();
+
+      // Control readouts
+      $("active-preset-label").textContent = state.presetName;
+      $("hw-usable-readout").textContent = `${r.hw.usableRamGB.toFixed(1)} GB usable`;
+      $("hw-specs").innerHTML = `<span>${r.hw.totalRamGB} GB total</span><span>·</span><span>${r.hw.bandwidthGBs} GB/s BW</span><span>·</span><span>${r.hw.tdpW}W TDP</span>`;
+      $("params-readout").textContent = state.moe
+        ? `${r.totalParamsB}B (${r.activeParamsB.toFixed(1)}B act.)`
+        : `${r.totalParamsB}B`;
+      $("queries-readout").textContent = String(state.queries);
+      $("fleet-readout").textContent = fmtFleet(r.fleet);
+      $("bom-readout").textContent = `$${state.bom}`;
+      $("cloud-readout").textContent = `$${state.cloud.toFixed(2)}`;
+      $("tok-budget-note").textContent = `${(SITE_CONFIG.tokensPerQuery / 1000).toFixed(1)}K tok/query`;
+
+      // Verdict
+      const banner = $("verdict-banner");
+      banner.className = `verdict-banner ${r.status}`;
+      $("verdict-tag").textContent = r.tag;
+      $("verdict-text").textContent = r.verdict;
+
+      // KPIs
+      $("kpi-mem").textContent = `${r.totalMemGB.toFixed(1)} GB`;
+      $("kpi-mem-sub").textContent = r.fitsRam
+        ? `of ${r.hw.usableRamGB.toFixed(1)} GB usable ✓`
+        : `over by ${Math.abs(r.headroomGB).toFixed(1)} GB ✕`;
+
+      $("kpi-tps").textContent = `~${r.tokPerSec >= 10 ? Math.round(r.tokPerSec) : r.tokPerSec.toFixed(1)} tok/s`;
+      $("kpi-tps-sub").textContent = r.tokPerSec >= 20
+        ? "Snappy real-time ✓"
+        : (r.tokPerSec >= 10 ? "Conversational ✓" : (r.tokPerSec >= 6 ? "Noticeable lag" : "Too slow ✕"));
+
+      if (r.paybackMonths === 0) {
+        $("kpi-payback").textContent = "Day 1";
+        $("kpi-payback-sub").textContent = "$0 incremental BOM";
+      } else if (!isFinite(r.paybackMonths) || r.paybackMonths > 60) {
+        $("kpi-payback").textContent = ">5 yrs";
+        $("kpi-payback-sub").textContent = "Cloud is cheaper";
+      } else {
+        $("kpi-payback").textContent = `${r.paybackMonths.toFixed(1)} mo`;
+        $("kpi-payback-sub").textContent = `$${r.cloudCostPerDeviceYr.toFixed(1)}/dev/yr cloud`;
+      }
+
+      // RAM bar
+      $("ram-pct-label").textContent = `${Math.round(r.memPct)}% of usable RAM`;
+      const scaleDenom = Math.max(r.hw.usableRamGB, r.totalMemGB);
+      if (r.fitsRam) {
+        $("bar-weights").style.width = `${(r.weightsGB / r.hw.usableRamGB) * 100}%`;
+        $("bar-kv").style.width = `${(r.kvGB / r.hw.usableRamGB) * 100}%`;
+        $("bar-over").style.width = "0%";
+      } else {
+        $("bar-weights").style.width = `${(r.weightsGB / scaleDenom) * 100}%`;
+        $("bar-kv").style.width = `${(r.kvGB / scaleDenom) * 100}%`;
+        $("bar-over").style.width = `${((r.totalMemGB - r.hw.usableRamGB) / scaleDenom) * 100}%`;
+      }
+      $("leg-weights").textContent = `${r.weightsGB.toFixed(1)} GB`;
+      $("leg-kv").textContent = `${r.kvGB.toFixed(2)} GB`;
+      $("leg-headroom").textContent = r.fitsRam
+        ? `${r.headroomGB.toFixed(1)} GB free`
+        : `-${Math.abs(r.headroomGB).toFixed(1)} GB deficit`;
+
+      // Economics comparison bars
+      const maxCost = Math.max(r.edgeBomFleet, r.cloudFleetYr, 1);
+      $("econ-edge-val").textContent = fmtMoney(r.edgeBomFleet);
+      $("econ-cloud-val").textContent = fmtMoney(r.cloudFleetYr) + "/yr";
+      $("econ-edge-bar").style.width = `${(r.edgeBomFleet / maxCost) * 100}%`;
+      $("econ-cloud-bar").style.width = `${(r.cloudFleetYr / maxCost) * 100}%`;
+
+      if (r.year1Savings >= 0) {
+        $("fleet-savings-label").textContent = `Yr-1 net savings: ${fmtMoney(r.year1Savings)}`;
+      } else {
+        $("fleet-savings-label").textContent = `Yr-1 BOM delta: +${fmtMoney(Math.abs(r.year1Savings))} (Yr-2+ saves ${fmtMoney(r.cloudFleetYr)}/yr)`;
+      }
+
+      // Engineering notes
+      const notes = [r.hw.note];
+      if (state.quant === "FP16" && r.totalParamsB >= 3) {
+        notes.push("Tip: Switching FP16 → INT4 cuts weight memory ~3.6× and boosts decode throughput proportionally.");
+      } else if (state.ctx >= 32) {
+        notes.push("Long-context alert: 32K KV-cache balloons prefill latency & DRAM pressure on edge NPUs—consider KV quantization or sliding-window attention.");
+      } else if (r.hw.tdpW <= 5 && state.queries >= 100) {
+        notes.push(`Thermal check: ${state.queries} queries/day on a ${r.hw.tdpW}W envelope requires duty-cycling or speculative/small-model routing to avoid throttling.`);
+      } else {
+        notes.push(`At ${fmtFleet(r.fleet)} devices, Year-2+ cloud inference avoidance is ${fmtMoney(r.cloudFleetYr)}/yr once hardware BOM is amortized.`);
+      }
+      $("notes-list").innerHTML = notes.map(n => `<li>${n}</li>`).join("");
+
+      // Pre-filled CTA mailto + copy summary
+      const summary = buildSummaryText(r);
+      const subject = encodeURIComponent(`Edge AI Architecture Review — ${r.totalParamsB}B on ${r.hw.name.split(" (")[0]}`);
+      const body = encodeURIComponent(`Hi ${SITE_CONFIG.ownerName.split(" ")[0]},\n\nI ran this scenario on your Edge vs. Cloud Estimator and would love to pressure-test it:\n\n${summary}\n\nAdditional context on our product / timeline:\n- `);
+      $("cta-email").href = `mailto:${SITE_CONFIG.contactEmail}?subject=${subject}&body=${body}`;
+      $("copy-textarea").value = summary;
+    }
+
+    // Optional live Google Sheets CSV sync for hardware profiles
+    async function maybeLoadGoogleSheet() {
+      if (!SITE_CONFIG.googleSheetCsvUrl) return;
+      try {
+        const res = await fetch(SITE_CONFIG.googleSheetCsvUrl);
+        if (!res.ok) return;
+        const text = await res.text();
+        const lines = text.trim().split(/\r?\n/);
+        if (lines.length < 2) return;
+        const headers = lines[0].split(",").map(h => h.trim());
+        const parsed = lines.slice(1).map(line => {
+          const cols = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.replace(/^"|"$/g, "").trim());
+          const obj = {};
+          headers.forEach((h, i) => { obj[h] = cols[i]; });
+          return {
+            id: obj.id,
+            name: obj.name,
+            totalRamGB: Number(obj.totalRamGB),
+            usableRamGB: Number(obj.usableRamGB),
+            bandwidthGBs: Number(obj.bandwidthGBs),
+            bwEff: Number(obj.bwEff) || 0.65,
+            tdpW: Number(obj.tdpW) || 15,
+            defaultBomUSD: Number(obj.defaultBomUSD) || 0,
+            note: obj.note || ""
+          };
+        }).filter(h => h.id && h.name && h.usableRamGB > 0 && h.bandwidthGBs > 0);
+
+        if (parsed.length > 0) {
+          SITE_CONFIG.hardware = parsed;
+          if (!parsed.some(h => h.id === state.hwId)) state.hwId = parsed[0].id;
+          populateHardware();
+          $("sheet-badge").style.display = "inline-flex";
+          render();
+        }
+      } catch (_) {
+        // Silently keep built-in hardware profiles if offline or sheet unavailable
+      }
+    }
+
+    function initTheme() {
+      const btn = $("theme-toggle");
+      let theme = "light";
+      try {
+        theme = localStorage.getItem("edge-estimator-theme") || "light";
+      } catch (_) {}
+      const apply = (t) => {
+        document.documentElement.setAttribute("data-theme", t);
+        btn.textContent = t === "dark" ? "Light mode" : "Dark mode";
+        try { localStorage.setItem("edge-estimator-theme", t); } catch (_) {}
+      };
+      apply(theme);
+      btn.addEventListener("click", () => {
+        apply(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+      });
+    }
+
+    function init() {
+      $("cfg-eyebrow").textContent = SITE_CONFIG.eyebrow;
+      $("cfg-title").textContent = SITE_CONFIG.title;
+      $("cfg-subtitle").textContent = SITE_CONFIG.subtitle;
+      $("cfg-owner").textContent = SITE_CONFIG.ownerName;
+      $("cta-email").textContent = SITE_CONFIG.ctaLabel;
+
+      populateHardware();
+      populatePresets();
+      initTheme();
+
+      $("hw-select").addEventListener("change", (e) => {
+        state.hwId = e.target.value;
+        const hw = getHw();
+        state.bom = hw.defaultBomUSD;
+        $("bom-slider").value = state.bom;
+        markCustom();
+        render();
+      });
+
+      $("params-slider").addEventListener("input", (e) => {
+        state.paramsIdx = Number(e.target.value);
+        markCustom();
+        render();
+      });
+
+      $("moe-toggle").addEventListener("change", (e) => {
+        state.moe = e.target.checked;
+        markCustom();
+        render();
+      });
+
+      document.querySelectorAll("#quant-group .seg-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.quant = btn.dataset.quant;
+          syncButtonGroups();
+          markCustom();
+          render();
+        });
+      });
+
+      document.querySelectorAll("#ctx-group .seg-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.ctx = Number(btn.dataset.ctx);
+          syncButtonGroups();
+          markCustom();
+          render();
+        });
+      });
+
+      $("queries-slider").addEventListener("input", (e) => {
+        state.queries = Number(e.target.value);
+        markCustom();
+        render();
+      });
+
+      $("fleet-slider").addEventListener("input", (e) => {
+        state.fleetIdx = Number(e.target.value);
+        markCustom();
+        render();
+      });
+
+      $("bom-slider").addEventListener("input", (e) => {
+        state.bom = Number(e.target.value);
+        markCustom();
+        render();
+      });
+
+      $("cloud-slider").addEventListener("input", (e) => {
+        state.cloud = Number(e.target.value);
+        markCustom();
+        render();
+      });
+
+      $("copy-btn").addEventListener("click", async () => {
+        const text = $("copy-textarea").value;
+        const btn = $("copy-btn");
+        let copied = false;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            copied = true;
+          }
+        } catch (_) {}
+
+        if (!copied) {
+          const box = $("copy-fallback");
+          box.classList.add("show");
+          const ta = $("copy-textarea");
+          ta.focus();
+          ta.select();
+          try { copied = document.execCommand("copy"); } catch (_) {}
+        }
+
+        const orig = btn.textContent;
+        btn.textContent = copied ? "Copied ✓" : "Select & copy below";
+        setTimeout(() => { btn.textContent = orig; }, 1800);
+      });
+
+      applyPreset(1); // Start on Flagship Phone · 3B LLM
+      maybeLoadGoogleSheet();
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -65,7 +65,7 @@
           "width": 1200,
           "height": 630
         },
-        "dateModified": "2026-11-28",
+        "dateModified": "2026-12-19",
         "inLanguage": "en-US"
       },
       {
@@ -157,6 +157,8 @@
         <nav class="nav-links" aria-label="Primary">
           <a href="#experience">Experience</a>
           <a href="#advising">Advising</a>
+          <a href="#estimator">Estimator</a>
+          <a href="writing/index.html">Writing</a>
           <a href="#outside">Outside work</a>
           <a href="#contact">Contact</a>
         </nav>
@@ -169,6 +171,7 @@
     <button type="button" class="rail-dot active" data-target="intro"><span class="rail-label">Intro</span><span class="rail-line"></span></button>
     <button type="button" class="rail-dot" data-target="experience"><span class="rail-label">Experience</span><span class="rail-line"></span></button>
     <button type="button" class="rail-dot" data-target="advising"><span class="rail-label">Advising</span><span class="rail-line"></span></button>
+    <button type="button" class="rail-dot" data-target="estimator"><span class="rail-label">Estimator</span><span class="rail-line"></span></button>
     <button type="button" class="rail-dot" data-target="outside"><span class="rail-label">Outside</span><span class="rail-line"></span></button>
     <button type="button" class="rail-dot" data-target="contact"><span class="rail-label">Contact</span><span class="rail-line"></span></button>
   </nav>
@@ -197,6 +200,8 @@
             <div class="link-row">
               <a href="#experience" class="text-link primary">Experience</a>
               <a href="#advising" class="text-link">Advising</a>
+              <a href="#estimator" class="text-link">Edge AI Estimator</a>
+              <a href="writing/index.html" class="text-link">Writing</a>
               <a href="https://www.linkedin.com/in/lawrencesu0/" target="_blank" rel="me noopener noreferrer" class="text-link">LinkedIn ↗</a>
               <a href="#contact" class="text-link">Contact</a>
             </div>
@@ -287,6 +292,10 @@
                   <h3 class="row-key">Evals &amp; diligence</h3>
                   <p class="row-val">Designing production evaluation criteria for AI teams and supporting seed or Series A diligence across edge AI, robotics, and infrastructure.</p>
                 </div>
+                <div class="row-item" style="--delay:270ms">
+                  <h3 class="row-key">Formats</h3>
+                  <p class="row-val">60–90 min architecture &amp; BOM teardowns, Seed/Series A technical diligence memos (3–5 day sprint), or selective ongoing advising (1–2 teams at a time).</p>
+                </div>
               </div>
             </div>
           </div>
@@ -294,13 +303,193 @@
       </div>
     </section>
 
-    <!-- Sheet 4: Outside Work -->
-    <section class="sheet sheet-4" id="outside" aria-labelledby="heading-outside">
+    <!-- Sheet 4: Edge AI Estimator -->
+    <section class="sheet sheet-4" id="estimator" aria-labelledby="heading-estimator">
       <div class="sheet-inner">
         <div class="wrap">
           <div class="split-grid">
             <aside class="aside-col">
               <div class="aside-index" aria-hidden="true">03</div>
+              <h2 class="aside-title" id="heading-estimator">Edge AI Estimator</h2>
+              <p class="aside-note">Back-of-the-envelope RAM fit, bandwidth-bound decode speed, and 12-month edge BOM vs. cloud API payback.</p>
+              <a href="tools/edge-estimator.html" class="est-standalone-link">Standalone view ↗</a>
+              <a href="writing/index.html" class="est-standalone-link">Read Field Notes ↗</a>
+              <a href="https://github.com/lawrence-su123/edge-ai-sizer" target="_blank" rel="noopener noreferrer" class="est-standalone-link">Python CLI (GitHub) ↗</a>
+            </aside>
+
+            <div>
+              <p class="section-lead-plain est-lead">
+                Sanity-check whether a model fits on target edge silicon—and when on-device BOM beats cloud inference.
+              </p>
+
+              <div class="est-presets" id="est-presets" role="group" aria-label="Estimator scenario presets"></div>
+
+              <div class="est-panel">
+                <div class="est-col est-controls">
+                  <div class="est-subhead">
+                    <span>Model &amp; Silicon</span>
+                    <span id="est-preset-label">Custom</span>
+                  </div>
+
+                  <div class="est-control">
+                    <div class="est-control-row">
+                      <label class="est-label" for="est-hw">Target Hardware</label>
+                      <span class="est-val" id="est-hw-usable">5.5 GB usable</span>
+                    </div>
+                    <select id="est-hw" class="est-select"></select>
+                    <div class="est-hw-specs" id="est-hw-specs"></div>
+                  </div>
+
+                  <div class="est-control">
+                    <div class="est-control-row">
+                      <label class="est-label" for="est-params">Total Parameters</label>
+                      <span class="est-val" id="est-params-val">3.0B</span>
+                    </div>
+                    <input id="est-params" class="est-range" type="range" min="0" max="10" step="1" value="3" />
+                  </div>
+
+                  <label class="est-toggle">
+                    <span><strong>Sparse MoE</strong> (25% active/token, full RAM)</span>
+                    <input id="est-moe" type="checkbox" />
+                  </label>
+
+                  <div class="est-two">
+                    <div class="est-control">
+                      <span class="est-label est-label-block">Quantization</span>
+                      <div class="est-seg" id="est-quant-group" role="group" aria-label="Quantization">
+                        <button type="button" class="est-seg-btn" data-quant="FP16">FP16</button>
+                        <button type="button" class="est-seg-btn" data-quant="INT8">INT8</button>
+                        <button type="button" class="est-seg-btn active" data-quant="INT4">INT4</button>
+                      </div>
+                    </div>
+                    <div class="est-control">
+                      <span class="est-label est-label-block">Context</span>
+                      <div class="est-seg" id="est-ctx-group" role="group" aria-label="Context length">
+                        <button type="button" class="est-seg-btn" data-ctx="2">2K</button>
+                        <button type="button" class="est-seg-btn active" data-ctx="8">8K</button>
+                        <button type="button" class="est-seg-btn" data-ctx="32">32K</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="est-divider"></div>
+                  <div class="est-subhead">
+                    <span>Fleet &amp; Unit Economics</span>
+                    <span>1.5K tok/query</span>
+                  </div>
+
+                  <div class="est-two">
+                    <div class="est-control">
+                      <div class="est-control-row">
+                        <label class="est-label" for="est-queries">Queries / day</label>
+                        <span class="est-val" id="est-queries-val">35</span>
+                      </div>
+                      <input id="est-queries" class="est-range" type="range" min="5" max="400" step="5" value="35" />
+                    </div>
+                    <div class="est-control">
+                      <div class="est-control-row">
+                        <label class="est-label" for="est-fleet">Fleet size</label>
+                        <span class="est-val" id="est-fleet-val">100k</span>
+                      </div>
+                      <input id="est-fleet" class="est-range" type="range" min="0" max="8" step="1" value="6" />
+                    </div>
+                  </div>
+
+                  <div class="est-two">
+                    <div class="est-control">
+                      <div class="est-control-row">
+                        <label class="est-label" for="est-bom">Edge BOM delta</label>
+                        <span class="est-val" id="est-bom-val">$0</span>
+                      </div>
+                      <input id="est-bom" class="est-range" type="range" min="0" max="3500" step="10" value="0" />
+                    </div>
+                    <div class="est-control">
+                      <div class="est-control-row">
+                        <label class="est-label" for="est-cloud">Cloud $/1M tok</label>
+                        <span class="est-val" id="est-cloud-val">$0.60</span>
+                      </div>
+                      <input id="est-cloud" class="est-range" type="range" min="0.10" max="5.00" step="0.10" value="0.60" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="est-col est-outputs">
+                  <div class="est-verdict good" id="est-verdict">
+                    <div class="est-verdict-tag" id="est-verdict-tag">STRONG ON-DEVICE FIT</div>
+                    <p class="est-verdict-copy" id="est-verdict-copy"></p>
+                  </div>
+
+                  <div class="est-kpis">
+                    <div class="est-kpi">
+                      <div class="est-kpi-label">Memory</div>
+                      <div class="est-kpi-num" id="est-kpi-mem">2.0 GB</div>
+                      <div class="est-kpi-sub" id="est-kpi-mem-sub">of 5.5 GB usable</div>
+                    </div>
+                    <div class="est-kpi">
+                      <div class="est-kpi-label">Decode</div>
+                      <div class="est-kpi-num" id="est-kpi-tps">~24 tok/s</div>
+                      <div class="est-kpi-sub" id="est-kpi-tps-sub">Snappy ✓</div>
+                    </div>
+                    <div class="est-kpi">
+                      <div class="est-kpi-label">Payback</div>
+                      <div class="est-kpi-num" id="est-kpi-payback">Day 1</div>
+                      <div class="est-kpi-sub" id="est-kpi-payback-sub">$0 BOM delta</div>
+                    </div>
+                  </div>
+
+                  <div class="est-meter">
+                    <div class="est-meter-head">
+                      <span>Usable RAM Allocation</span>
+                      <span class="est-mono" id="est-ram-pct">36%</span>
+                    </div>
+                    <div class="est-bar-track" aria-hidden="true">
+                      <div class="est-bar-weights" id="est-bar-weights"></div>
+                      <div class="est-bar-kv" id="est-bar-kv"></div>
+                      <div class="est-bar-over" id="est-bar-over"></div>
+                    </div>
+                    <div class="est-legend">
+                      <span>Weights <strong id="est-leg-weights">1.7 GB</strong></span>
+                      <span>KV <strong id="est-leg-kv">0.3 GB</strong></span>
+                      <span>Free <strong id="est-leg-free">3.5 GB</strong></span>
+                    </div>
+                  </div>
+
+                  <div class="est-meter">
+                    <div class="est-meter-head">
+                      <span>12-Month Fleet Cost</span>
+                      <span class="est-mono" id="est-savings-label"></span>
+                    </div>
+                    <div class="est-econ-row">
+                      <div class="est-econ-meta"><span>Edge BOM (Yr 1)</span><span class="est-mono" id="est-econ-edge">$0</span></div>
+                      <div class="est-bar-track est-bar-thin"><div class="est-bar-weights" id="est-econ-edge-bar"></div></div>
+                    </div>
+                    <div class="est-econ-row">
+                      <div class="est-econ-meta"><span>Cloud API (12 mo)</span><span class="est-mono" id="est-econ-cloud">$0</span></div>
+                      <div class="est-bar-track est-bar-thin"><div class="est-bar-cloud" id="est-econ-cloud-bar"></div></div>
+                    </div>
+                  </div>
+
+                  <ul class="est-notes" id="est-notes"></ul>
+
+                  <div class="est-actions">
+                    <a id="est-cta" href="#contact" class="text-link primary">Pressure-test this architecture →</a>
+                    <button type="button" id="est-copy" class="text-link">Copy spec summary</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sheet 5: Outside Work -->
+    <section class="sheet sheet-5" id="outside" aria-labelledby="heading-outside">
+      <div class="sheet-inner">
+        <div class="wrap">
+          <div class="split-grid">
+            <aside class="aside-col">
+              <div class="aside-index" aria-hidden="true">04</div>
               <h2 class="aside-title" id="heading-outside">Outside work</h2>
               <p class="aside-note">Hobbies, food, and things I spend time on off the clock.</p>
             </aside>
@@ -334,13 +523,13 @@
       </div>
     </section>
 
-    <!-- Sheet 5: Contact -->
-    <section class="sheet sheet-5" id="contact" aria-labelledby="heading-contact">
+    <!-- Sheet 6: Contact -->
+    <section class="sheet sheet-6" id="contact" aria-labelledby="heading-contact">
       <div class="sheet-inner">
         <div class="wrap">
           <div class="split-grid">
             <aside class="aside-col">
-              <div class="aside-index" aria-hidden="true">04</div>
+              <div class="aside-index" aria-hidden="true">05</div>
               <h2 class="aside-title" id="heading-contact">Contact</h2>
               <p class="aside-note">San Francisco Bay Area.</p>
             </aside>

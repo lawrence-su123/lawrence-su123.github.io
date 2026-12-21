@@ -3,7 +3,7 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://www.lawrencesu.com/</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
     <image:image>
@@ -15,5 +15,17 @@
       <image:loc>https://www.lawrencesu.com/og-image.png</image:loc>
       <image:title>Lawrence Su — Product Manager at Waymo</image:title>
     </image:image>
+  </url>
+  <url>
+    <loc>https://www.lawrencesu.com/tools/edge-estimator.html</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.lawrencesu.com/writing/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
   </url>
 </urlset>
